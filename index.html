@@ -1,0 +1,3938 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BRASA &amp; RUÍNA — Edição Completa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <style>
+    :root {
+      --bg-abyss: #0b0c18;
+      --bg-panel: #1a1932;
+      --border-light: #4d5375;
+      --accent-fire: #ff7b29;
+      --accent-gold: #ffd166;
+      --accent-ice: #5ce1e6;
+      --accent-volt: #b56bff;
+      --accent-blood: #d93848;
+      --text-bone: #f4ecd8;
+      --text-muted: #9aa0bd;
+      --font-pixel: 'Press Start 2P', 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-abyss);
+      color: var(--text-bone);
+      font-family: var(--font-pixel);
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #141428 0%, #0b0c18 100%);
+    }
+
+    #gameCanvas {
+      display: block;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      box-shadow: 0 0 0 3px #2f324d, 0 0 42px rgba(0, 0, 0, 0.88);
+      background: var(--bg-abyss);
+    }
+
+    #uiLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .pixel-panel {
+      background: rgba(22, 21, 44, 0.94);
+      border: 3px solid var(--border-light);
+      box-shadow:
+        inset 0 0 0 2px var(--bg-abyss),
+        0 6px 0 var(--bg-abyss),
+        0 10px 28px rgba(0, 0, 0, 0.78);
+      border-radius: 4px;
+      pointer-events: auto;
+    }
+
+    .pixel-btn {
+      font-family: var(--font-pixel);
+      font-size: clamp(9px, 1.3vw, 11px);
+      line-height: 1.4;
+      color: var(--text-bone);
+      background: #2f324d;
+      border: 3px solid #6b729c;
+      box-shadow: inset 0 -3px 0 #1a1932, 0 4px 0 #0b0c18;
+      padding: 10px 14px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: transform 0.06s ease, filter 0.1s ease, background 0.1s ease;
+      pointer-events: auto;
+      text-transform: uppercase;
+    }
+
+    .pixel-btn:hover { filter: brightness(1.15); background: #3b3f61; }
+    .pixel-btn:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 #1a1932, 0 2px 0 #0b0c18; }
+    .pixel-btn.primary { background: #c84b24; border-color: var(--accent-gold); box-shadow: inset 0 -3px 0 #7a2315, 0 4px 0 #0b0c18; }
+    .pixel-btn.primary:hover { background: #e05c2e; }
+    .pixel-btn.ice { background: #1f5f7a; border-color: var(--accent-ice); box-shadow: inset 0 -3px 0 #103245, 0 4px 0 #0b0c18; }
+    .pixel-btn.volt { background: #5c2e8a; border-color: var(--accent-volt); box-shadow: inset 0 -3px 0 #31164d, 0 4px 0 #0b0c18; }
+    .pixel-btn.small { font-size: 9px; padding: 7px 10px; }
+    .pixel-btn:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
+
+    /* HUD */
+    #hud {
+      display: none;
+      width: 100%;
+      padding: 10px 14px;
+      pointer-events: none;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-card {
+      background: rgba(11, 12, 24, 0.86);
+      border: 2px solid var(--border-light);
+      padding: 7px 10px;
+      border-radius: 3px;
+      min-width: 178px;
+      box-shadow: 0 3px 0 #0b0c18;
+    }
+
+    .hud-label {
+      font-size: 8px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+
+    .hp-bar-wrap {
+      position: relative;
+      height: 11px;
+      background: #141224;
+      border: 2px solid #4d5375;
+      overflow: hidden;
+    }
+
+    .hp-bar-delay {
+      position: absolute;
+      inset: 0;
+      background: #f4ecd8;
+      width: 100%;
+      transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s;
+    }
+
+    .hp-bar-fill {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #ff5d6c 0%, #d93848 100%);
+      width: 100%;
+    }
+
+    .hp-bar-fill.p2 {
+      background: linear-gradient(180deg, #5ce1e6 0%, #2b7de9 100%);
+    }
+
+    .elem-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 8px;
+      padding: 2px 6px 2px 4px;
+      border: 1px solid currentColor;
+      border-radius: 2px;
+      background: rgba(11, 12, 24, 0.75);
+    }
+
+    .elem-icon-cvs {
+      width: 12px;
+      height: 12px;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    .hud-center {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .wave-pill {
+      background: rgba(11, 12, 24, 0.86);
+      border: 2px solid var(--accent-gold);
+      padding: 6px 12px;
+      font-size: 9px;
+      color: var(--accent-gold);
+      box-shadow: 0 3px 0 #0b0c18;
+    }
+
+    .biome-pill {
+      background: rgba(11, 12, 24, 0.82);
+      border: 1px solid var(--border-light);
+      padding: 3px 9px;
+      font-size: 7.5px;
+      color: var(--accent-ice);
+      letter-spacing: 0.5px;
+    }
+
+    #bossBarWrap {
+      display: none;
+      width: min(440px, 82vw);
+      background: rgba(11, 12, 24, 0.92);
+      border: 2px solid var(--accent-blood);
+      padding: 6px 10px;
+      box-shadow: 0 4px 0 #0b0c18;
+    }
+
+    #bossName {
+      font-size: 9px;
+      color: var(--accent-gold);
+      margin-bottom: 5px;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    /* Epic Biome Transition Banner */
+    #biomeBanner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      background: rgba(11, 12, 24, 0.94);
+      border-top: 3px solid var(--accent-gold);
+      border-bottom: 3px solid var(--accent-gold);
+      padding: 16px 28px;
+      text-align: center;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      width: min(560px, 92vw);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
+    }
+
+    #biomeBanner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    #biomeBannerSub {
+      font-size: 8px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      letter-spacing: 2px;
+    }
+
+    #biomeBannerTitle {
+      font-size: clamp(14px, 3vw, 22px);
+      color: var(--accent-gold);
+      text-shadow: 0 3px 0 #0b0c18;
+      margin-bottom: 8px;
+    }
+
+    #biomeBannerHazard {
+      font-size: 8px;
+      color: var(--accent-ice);
+      line-height: 1.5;
+    }
+
+    /* Screens / Modals */
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(11, 12, 24, 0.56);
+      backdrop-filter: blur(1.5px);
+      z-index: 20;
+      pointer-events: auto;
+    }
+
+    .screen-overlay.active { display: flex; }
+
+    .menu-box {
+      width: min(650px, 95vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 20px 18px;
+      text-align: center;
+    }
+
+    .game-title {
+      font-size: clamp(20px, 4.2vw, 34px);
+      color: var(--accent-gold);
+      text-shadow: 0 4px 0 #7a2315, 0 7px 0 #0b0c18;
+      margin: 0 0 8px 0;
+      letter-spacing: 1px;
+    }
+
+    .game-subtitle {
+      font-size: clamp(8px, 1.25vw, 10px);
+      color: var(--accent-ice);
+      margin: 0 0 16px 0;
+      line-height: 1.6;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .option-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 9px;
+      color: var(--text-muted);
+    }
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: #141428;
+      border: 2px solid #4d5375;
+      color: var(--text-bone);
+      font-size: 8px;
+      cursor: pointer;
+      font-family: var(--font-pixel);
+    }
+
+    .toggle-chip.on { border-color: var(--accent-ice); color: var(--accent-ice); }
+
+    .relic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .relic-card {
+      background: #141428;
+      border: 3px solid #4d5375;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.1s ease, background 0.1s ease;
+      text-align: center;
+    }
+
+    .relic-card:hover { transform: translateY(-3px); border-color: var(--accent-gold); background: #1e1d3b; }
+
+    .relic-icon {
+      width: 40px;
+      height: 40px;
+      border: 2px solid currentColor;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      background: rgba(11, 12, 24, 0.7);
+    }
+
+    .relic-name { font-size: 9px; color: var(--accent-gold); line-height: 1.4; }
+    .relic-desc { font-size: 8px; color: var(--text-bone); line-height: 1.5; }
+
+    .lobby-code {
+      font-size: clamp(18px, 3vw, 26px);
+      letter-spacing: 6px;
+      color: var(--accent-gold);
+      background: #0b0c18;
+      border: 2px dashed var(--accent-gold);
+      padding: 10px 16px;
+      display: inline-block;
+      margin: 8px 0;
+    }
+
+    .pixel-input {
+      font-family: var(--font-pixel);
+      font-size: 13px;
+      text-transform: uppercase;
+      text-align: center;
+      background: #0b0c18;
+      color: var(--text-bone);
+      border: 2px solid var(--border-light);
+      padding: 9px 12px;
+      width: 150px;
+      letter-spacing: 3px;
+    }
+
+    .status-banner {
+      font-size: 8px;
+      line-height: 1.6;
+      padding: 8px 10px;
+      background: rgba(44, 106, 107, 0.25);
+      border: 2px solid #2c6a6b;
+      color: var(--accent-ice);
+      margin: 10px 0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+      text-align: left;
+      font-size: 9px;
+    }
+
+    .stat-item {
+      background: #141428;
+      border: 2px solid #2f324d;
+      padding: 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 58px;
+      height: 58px;
+      font-size: 26px;
+      border: 3px solid var(--accent-gold);
+      color: var(--accent-gold);
+      background: #141428;
+      box-shadow: 0 4px 0 #0b0c18;
+      margin: 6px auto 10px;
+    }
+
+    #toastBox {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(11, 12, 24, 0.94);
+      border: 2px solid var(--accent-gold);
+      color: var(--accent-gold);
+      padding: 8px 14px;
+      font-size: 9px;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+    #toastBox.show { opacity: 1; }
+
+    /* Touch Controls */
+    #touchControls {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 15;
+    }
+    #touchControls.visible { display: block; }
+
+    #joyBase {
+      position: absolute;
+      left: 22px;
+      bottom: 22px;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: rgba(26, 25, 50, 0.42);
+      border: 2px solid rgba(92, 225, 230, 0.45);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #joyKnob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      margin: -22px 0 0 -22px;
+      border-radius: 50%;
+      background: rgba(92, 225, 230, 0.65);
+      border: 2px solid #f4ecd8;
+      pointer-events: none;
+    }
+
+    .touch-actions {
+      position: absolute;
+      right: 18px;
+      bottom: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, 62px);
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: #f4ecd8;
+      background: rgba(26, 25, 50, 0.62);
+      border: 2px solid rgba(255, 209, 102, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      touch-action: none;
+    }
+    .touch-btn:active { transform: scale(0.92); background: rgba(255, 123, 41, 0.75); }
+
+    .controls-legend {
+      font-size: 7.5px;
+      color: var(--text-muted);
+      line-height: 1.8;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 2px solid #2f324d;
+    }
+
+    .audio-sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0;
+      font-size: 9px;
+    }
+    .audio-sliders label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .audio-sliders input[type="range"] { width: 150px; accent-color: var(--accent-fire); }
+
+    @media (max-width: 640px) {
+      .hud-card { min-width: 136px; padding: 5px 7px; }
+      .wave-pill { font-size: 8px; padding: 5px 8px; }
+      .menu-box { padding: 14px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <canvas id="gameCanvas" width="384" height="216"></canvas>
+
+    <div id="uiLayer">
+      <!-- HUD -->
+      <div id="hud">
+        <div class="hud-top">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div class="hud-card" id="p1Hud">
+              <div class="hud-label">
+                <span>P1 BRASA</span>
+                <span class="elem-badge" id="p1ElemBadge" style="color:#ff7b29;">
+                  <canvas class="elem-icon-cvs" id="p1ElemIcon" width="9" height="9"></canvas>
+                  <span id="p1ElemText">FOGO</span>
+                </span>
+              </div>
+              <div class="hp-bar-wrap">
+                <div class="hp-bar-delay" id="p1HpDelay"></div>
+                <div class="hp-bar-fill" id="p1HpFill"></div>
+              </div>
+              <div class="hud-label" style="margin:4px 0 0 0;">
+                <span id="p1HpText">100/100</span>
+                <span id="p1Souls" style="color:#ffd166;">✦ 0</span>
+              </div>
+            </div>
+
+            <div class="hud-card" id="p2Hud" style="display:none;">
+              <div class="hud-label">
+                <span id="p2Title">P2 GLACIAL</span>
+                <span class="elem-badge" id="p2ElemBadge" style="color:#5ce1e6;">
+                  <canvas class="elem-icon-cvs" id="p2ElemIcon" width="9" height="9"></canvas>
+                  <span id="p2ElemText">GELO</span>
+                </span>
+              </div>
+              <div class="hp-bar-wrap">
+                <div class="hp-bar-delay" id="p2HpDelay"></div>
+                <div class="hp-bar-fill p2" id="p2HpFill"></div>
+              </div>
+              <div class="hud-label" style="margin:4px 0 0 0;">
+                <span id="p2HpText">100/100</span>
+                <span id="p2State" style="color:#5ce1e6;">ATIVO</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-center">
+            <div class="wave-pill" id="wavePill">ONDA 1 • INIMIGOS: 0</div>
+            <div class="biome-pill" id="biomePill">CRIPTA DAS CINZAS</div>
+            <div id="bossBarWrap">
+              <div id="bossName">GUARDIÃO DA CRIPTA</div>
+              <div class="hp-bar-wrap" style="height:13px; border-color:#ffd166;">
+                <div class="hp-bar-delay" id="bossHpDelay"></div>
+                <div class="hp-bar-fill" id="bossHpFill" style="background:linear-gradient(180deg,#ff7b29,#d93848);"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-actions">
+            <button class="pixel-btn small" id="btnMuteHud" title="Áudio">SOM: ON</button>
+            <button class="pixel-btn small" id="btnPauseHud" title="Pausa">PAUSA</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Touch Controls -->
+      <div id="touchControls">
+        <div id="joyBase"><div id="joyKnob"></div></div>
+        <div class="touch-actions">
+          <button class="touch-btn" id="tBtnElem" style="border-color:#b56bff;">ELEM</button>
+          <button class="touch-btn" id="tBtnSkill" style="border-color:#5ce1e6;">NOVA</button>
+          <button class="touch-btn" id="tBtnDash" style="border-color:#ffd166;">DASH</button>
+          <button class="touch-btn" id="tBtnAtk" style="border-color:#ff7b29;">ATQ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Epic Biome Transition Banner -->
+    <div id="biomeBanner">
+      <div id="biomeBannerSub">ADENTRANDO NOVO BIOMA</div>
+      <div id="biomeBannerTitle">FORJA VULCÂNICA</div>
+      <div id="biomeBannerHazard">PERIGO: GÊISERES DE MAGMA</div>
+    </div>
+
+    <!-- Main Menu -->
+    <div class="screen-overlay active" id="menuScreen">
+      <div class="pixel-panel menu-box">
+        <h1 class="game-title">BRASA &amp; RUÍNA</h1>
+        <p class="game-subtitle">COMBATE ELEMENTAL • COMBO COOP • ARENA INTERATIVA • 3 BIOMAS</p>
+
+        <div class="menu-grid">
+          <button class="pixel-btn primary" id="btnSolo">SINGLE PLAYER</button>
+          <button class="pixel-btn ice" id="btnCoop">COOP LOCAL (2P)</button>
+          <button class="pixel-btn volt" id="btnOnline">ONLINE P2P</button>
+        </div>
+
+        <div class="option-row">
+          <button class="toggle-chip on" id="btnAllyToggle">ESPÍRITO ALIADO (IA): ON</button>
+          <button class="toggle-chip" id="btnMenuAudio">MÚSICA/SFX: ON</button>
+          <span id="bestRecordLabel" style="color:#ffd166;">RECORDE: ONDA 0</span>
+        </div>
+
+        <div class="controls-legend">
+          <strong style="color:#ffd166;">P1:</strong> WASD mover • Mouse/Espaço/J atacar • Dir/E/K nova • Q elemento • Shift dash<br />
+          <strong style="color:#5ce1e6;">P2 (Coop / Gamepad):</strong> Setas mover • Enter/L atacar • M/Ponto nova • O/U/Num1 elemento • Shift Dir/Num0 dash (Gamepad: Y/RB elemento)<br />
+          <strong style="color:#b56bff;">COMBO COOP &amp; REVIVER:</strong> Detone elementos do aliado para +50% dano • Fique no círculo por 3s para reviver aliados caídos!
+        </div>
+      </div>
+    </div>
+
+    <!-- Online Lobby -->
+    <div class="screen-overlay" id="lobbyScreen">
+      <div class="pixel-panel menu-box">
+        <h2 class="game-title" style="font-size:18px;">LOBBY ONLINE P2P</h2>
+        <div class="status-banner" id="netStatusBanner">Preparando conexão P2P...</div>
+
+        <div id="lobbyChoice" class="menu-grid" style="margin-top:12px;">
+          <button class="pixel-btn primary" id="btnHostRoom">CRIAR SALA (HOST)</button>
+          <div style="display:flex; gap:6px; justify-content:center; align-items:center;">
+            <input class="pixel-input" id="joinCodeInput" maxlength="4" placeholder="ABCD" />
+            <button class="pixel-btn ice" id="btnJoinRoom">ENTRAR</button>
+          </div>
+        </div>
+
+        <div id="lobbyRoomPanel" style="display:none; margin-top:10px;">
+          <div style="font-size:9px; color:#9aa0bd;">CÓDIGO DA SALA</div>
+          <div class="lobby-code" id="roomCodeDisplay">----</div>
+          <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <button class="pixel-btn small" id="btnCopyLink">COPIAR LINK</button>
+            <button class="pixel-btn small primary" id="btnStartOnline" disabled>INICIAR PARTIDA</button>
+          </div>
+          <div id="lobbyPlayersList" style="font-size:9px; color:#f4ecd8; line-height:1.8;"></div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <button class="pixel-btn small" id="btnBackLobby">VOLTAR AO MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Relic Choice Modal -->
+    <div class="screen-overlay" id="relicScreen">
+      <div class="pixel-panel menu-box">
+        <h2 class="game-title" style="font-size:16px;" id="relicTitle">ESCOLHA UMA RELÍQUIA</h2>
+        <p class="game-subtitle" style="margin-bottom:6px;">O poder das ruínas molda sua magia.</p>
+        <div class="relic-grid" id="relicGrid"></div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div class="screen-overlay" id="pauseScreen">
+      <div class="pixel-panel menu-box" style="width:min(420px,92vw);">
+        <h2 class="game-title" style="font-size:18px;">PAUSADO</h2>
+        <div class="audio-sliders">
+          <label><span>MÚSICA</span><input type="range" id="volMusic" min="0" max="1" step="0.05" value="0.55" /></label>
+          <label><span>EFEITOS (SFX)</span><input type="range" id="volSfx" min="0" max="1" step="0.05" value="0.7" /></label>
+        </div>
+        <div class="menu-grid">
+          <button class="pixel-btn primary" id="btnResume">CONTINUAR</button>
+          <button class="pixel-btn" id="btnRestartPause">REINICIAR</button>
+          <button class="pixel-btn" id="btnQuitMenu">MENU PRINCIPAL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div class="screen-overlay" id="endScreen">
+      <div class="pixel-panel menu-box">
+        <h2 class="game-title" id="endTitle" style="font-size:20px;">FIM DA EXPEDIÇÃO</h2>
+        <div class="rank-badge" id="endRank">A</div>
+        <div class="stats-grid" id="endStats"></div>
+        <div id="endAchievements" style="font-size:8px; color:#ffd166; margin-bottom:14px; line-height:1.7;"></div>
+        <div class="menu-grid">
+          <button class="pixel-btn primary" id="btnRematch">REVANCHE IMEDIATA</button>
+          <button class="pixel-btn" id="btnEndMenu">MENU PRINCIPAL</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toastBox"></div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. CONFIG & PALETTE (HUE-SHIFTED — ZERO PURE BLACK/WHITE IN WORLD)
+       ========================================================================= */
+    const Config = {
+      W: 384,
+      H: 216,
+      ARENA_W: 640,
+      ARENA_H: 400,
+      WALL: 28,
+      FIXED_DT: 1 / 60,
+      MAX_DT: 0.05,
+      REVIVE_TIME: 3.0,
+      BLEED_TIME: 18.0,
+      REVIVE_RADIUS: 30,
+      STORAGE_KEY: 'brasa_ruina_save_v3',
+      SESSION_KEY: 'brasa_ruina_net_session_v3'
+    };
+
+    const Palette = {
+      abyss: '#0b0c18',
+      twilight: '#1a1932',
+      slateDark: '#23243d',
+      slate: '#2f324d',
+      slateLight: '#4d5375',
+      stoneHighlight: '#72799e',
+      moss: '#2c6a6b',
+      mossLight: '#41948a',
+      fire: '#ff7b29',
+      fireDark: '#b83b1d',
+      gold: '#ffd166',
+      ice: '#5ce1e6',
+      iceDeep: '#2b7de9',
+      volt: '#b56bff',
+      voltDark: '#6932a8',
+      crimson: '#d93848',
+      crimsonDark: '#821c2c',
+      bone: '#f4ecd8',
+      ash: '#8c8a9e'
+    };
+
+    const Biomes = [
+      {
+        id: 0,
+        name: 'CRIPTA DAS CINZAS',
+        hazardName: 'PERIGO: ESPINHOS RÚNICOS NO PISO',
+        bossName: 'GUARDIÃO DA CRIPTA',
+        bossSprite: 'boss_crypt',
+        pillarKey: 'pillar_stone',
+        ambient: 'rgba(11, 12, 24, 0.56)',
+        wallBg: '#1a1932',
+        wallFace: '#2f324d',
+        wallTop: '#4d5375',
+        floorA: '#23243d',
+        floorB: '#1e2038',
+        floorC: '#252845',
+        grout: '#16162b',
+        detail: '#2c6a6b',
+        ring: 'rgba(77, 83, 117, 0.35)',
+        puddleColor: '#1f4f6b',
+        puddleShine: '#4fa9c4',
+        accent: '#5ce1e6',
+        bpm: 120,
+        scale: [293.66, 349.23, 392.00, 440.00, 523.25] // D minor
+      },
+      {
+        id: 1,
+        name: 'FORJA VULCÂNICA',
+        hazardName: 'PERIGO: GÊISERES DE MAGMA',
+        bossName: 'COLOSSO DA FORJA',
+        bossSprite: 'boss_forge',
+        pillarKey: 'pillar_iron',
+        ambient: 'rgba(28, 10, 14, 0.52)',
+        wallBg: '#24121c',
+        wallFace: '#472128',
+        wallTop: '#7a3b2e',
+        floorA: '#2a1820',
+        floorB: '#23141b',
+        floorC: '#331c24',
+        grout: '#170c12',
+        detail: '#b83b1d',
+        ring: 'rgba(255, 123, 41, 0.32)',
+        puddleColor: '#3a3a52',
+        puddleShine: '#ff9442',
+        accent: '#ff7b29',
+        bpm: 128,
+        scale: [261.63, 311.13, 349.23, 392.00, 466.16] // C minor
+      },
+      {
+        id: 2,
+        name: 'SANTUÁRIO ABISSAL',
+        hazardName: 'PERIGO: DESCARGAS ABISSAIS',
+        bossName: 'ARCONTE DO ABISMO',
+        bossSprite: 'boss_abyss',
+        pillarKey: 'pillar_crystal',
+        ambient: 'rgba(16, 8, 30, 0.58)',
+        wallBg: '#19102e',
+        wallFace: '#2e1d52',
+        wallTop: '#5c3c8a',
+        floorA: '#181e36',
+        floorB: '#14182e',
+        floorC: '#1f2842',
+        grout: '#0e0c1f',
+        detail: '#41948a',
+        ring: 'rgba(181, 107, 255, 0.35)',
+        puddleColor: '#1b5e6e',
+        puddleShine: '#7ff0f5',
+        accent: '#b56bff',
+        bpm: 134,
+        scale: [329.63, 392.00, 440.00, 493.88, 587.33] // E minor
+      }
+    ];
+
+    const Elements = {
+      fire:      { id: 'fire',      name: 'FOGO', color: Palette.fire, dark: Palette.fireDark, iconKey: 'icon_fire' },
+      ice:       { id: 'ice',       name: 'GELO', color: Palette.ice,  dark: Palette.iceDeep,  iconKey: 'icon_ice' },
+      lightning: { id: 'lightning', name: 'RAIO', color: Palette.volt, dark: Palette.voltDark, iconKey: 'icon_lightning' }
+    };
+    const ELEM_ORDER = ['fire', 'ice', 'lightning'];
+
+    const Relics = [
+      { id: 'triple',    icon: '❖', color: Palette.fire,      name: 'DISPARO TRIPLO',     desc: 'Ataques primários lançam 3 projéteis em leque.' },
+      { id: 'ricochet',  icon: '⤿', color: Palette.ice,       name: 'RICOCHETE RÚNICO',   desc: 'Projéteis quicam em paredes e pilares destrutíveis.' },
+      { id: 'orbit',     icon: '❂', color: Palette.gold,      name: 'ORBES DE BRASA',     desc: 'Invoca 2 lâminas flamejantes orbitando o mago.' },
+      { id: 'frostDash', icon: '❄', color: Palette.ice,       name: 'NOVA GLACIAL',       desc: 'Dash explode em anel de Gelo e congela poças.' },
+      { id: 'chain',     icon: '⚡', color: Palette.volt,      name: 'CADEIA DE RAIOS',    desc: 'Projéteis saltam com arcos elétricos para inimigos.' },
+      { id: 'meteor',    icon: '☄', color: Palette.crimson,   name: 'CATACLISMA',         desc: 'Reações Elementais ganham +55% de dano e área maior.' },
+      { id: 'siphon',    icon: '✦', color: Palette.mossLight, name: 'SIFÃO DE ALMAS',     desc: 'Abates têm chance de curar +8 HP instantaneamente.' },
+      { id: 'boots',     icon: '»', color: Palette.gold,      name: 'BOTAS DO RELÂMPAGO', desc: '+22% velocidade, recarga de Dash e Nova -30%.' }
+    ];
+
+    const Save = {
+      data: { bestWave: 0, bestScore: 0, totalKills: 0, totalCoopCombos: 0, achievements: [], volMusic: 0.55, volSfx: 0.7, muted: false },
+      load() {
+        try {
+          const raw = localStorage.getItem(Config.STORAGE_KEY);
+          if (raw) Object.assign(this.data, JSON.parse(raw));
+        } catch (e) {}
+      },
+      save() {
+        try { localStorage.setItem(Config.STORAGE_KEY, JSON.stringify(this.data)); } catch (e) {}
+      },
+      unlock(id, label) {
+        if (!this.data.achievements.includes(id)) {
+          this.data.achievements.push(id);
+          this.save();
+          UI.toast(`CONQUISTA: ${label}`);
+        }
+      }
+    };
+    Save.load();
+
+    /* =========================================================================
+       2. SPRITEFORGE (OFFSCREEN PIXEL ART + 4-DIR AUTO-OUTLINE + STATUS ICONS)
+       ========================================================================= */
+    const SpriteForge = {
+      cache: {},
+
+      createCanvas(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        return { c, ctx };
+      },
+
+      hexToRgba(hex) {
+        const v = parseInt(hex.slice(1), 16);
+        return [(v >> 16) & 255, (v >> 8) & 255, v & 255, 255];
+      },
+
+      applyPixelOutline(srcCanvas, outlineHex) {
+        const w = srcCanvas.width, h = srcCanvas.height;
+        const { c, ctx } = this.createCanvas(w, h);
+        ctx.drawImage(srcCanvas, 0, 0);
+        const img = ctx.getImageData(0, 0, w, h);
+        const d = img.data;
+        const copy = new Uint8ClampedArray(d);
+        const [or, og, ob, oa] = this.hexToRgba(outlineHex);
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            if (copy[idx + 3] === 0) {
+              const hasNeighbor =
+                (x > 0 && copy[idx - 4 + 3] > 0) ||
+                (x < w - 1 && copy[idx + 4 + 3] > 0) ||
+                (y > 0 && copy[idx - w * 4 + 3] > 0) ||
+                (y < h - 1 && copy[idx + w * 4 + 3] > 0);
+              if (hasNeighbor) {
+                d[idx] = or; d[idx + 1] = og; d[idx + 2] = ob; d[idx + 3] = oa;
+              }
+            }
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        return c;
+      },
+
+      makeFlashWhite(srcCanvas) {
+        const w = srcCanvas.width, h = srcCanvas.height;
+        const { c, ctx } = this.createCanvas(w, h);
+        ctx.drawImage(srcCanvas, 0, 0);
+        const img = ctx.getImageData(0, 0, w, h);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] > 0) { d[i] = 244; d[i + 1] = 236; d[i + 2] = 216; }
+        }
+        ctx.putImageData(img, 0, 0);
+        return c;
+      },
+
+      makeFlipped(srcCanvas) {
+        const { c, ctx } = this.createCanvas(srcCanvas.width, srcCanvas.height);
+        ctx.translate(srcCanvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(srcCanvas, 0, 0);
+        return c;
+      },
+
+      fromMatrix(rows, colorMap, pad = 1) {
+        const h = rows.length + pad * 2;
+        const w = rows[0].length + pad * 2;
+        const { c, ctx } = this.createCanvas(w, h);
+        for (let y = 0; y < rows.length; y++) {
+          const row = rows[y];
+          for (let x = 0; x < row.length; x++) {
+            const ch = row[x];
+            if (ch !== '.' && colorMap[ch]) {
+              ctx.fillStyle = colorMap[ch];
+              ctx.fillRect(x + pad, y + pad, 1, 1);
+            }
+          }
+        }
+        return this.applyPixelOutline(c, Palette.abyss);
+      },
+
+      register(name, frames) {
+        this.cache[name] = frames.map(f => ({
+          r: f,
+          l: this.makeFlipped(f),
+          rw: this.makeFlashWhite(f),
+          lw: this.makeFlashWhite(this.makeFlipped(f))
+        }));
+      },
+
+      buildPillarSet(key, dark, mid, light, accent) {
+        const states = [0, 1, 2].map(dmg => {
+          const { c, ctx } = this.createCanvas(22, 26);
+          const topY = dmg === 2 ? 7 : 3;
+          ctx.fillStyle = dark;  ctx.fillRect(3, topY + 2, 16, 22 - topY);
+          ctx.fillStyle = mid;   ctx.fillRect(4, topY + 2, 14, 19 - topY);
+          ctx.fillStyle = light; ctx.fillRect(3, topY, 16, 4);
+          ctx.fillStyle = accent; ctx.fillRect(7, topY + 7, 8, 2);
+          if (dmg >= 1) {
+            ctx.fillStyle = Palette.abyss;
+            ctx.fillRect(6, topY + 4, 2, 5);
+            ctx.fillRect(8, topY + 8, 3, 2);
+            ctx.fillRect(13, topY + 11, 2, 5);
+          }
+          if (dmg === 2) {
+            ctx.clearRect(3, topY, 5, 4);
+            ctx.clearRect(14, topY, 5, 3);
+            ctx.fillStyle = Palette.abyss;
+            ctx.fillRect(5, topY + 6, 4, 3);
+            ctx.fillRect(11, topY + 9, 4, 4);
+          }
+          return this.applyPixelOutline(c, Palette.abyss);
+        });
+        this.register(key, states);
+      },
+
+      buildBoss(key, primary, secondary, core, eye) {
+        const frames = [0, 1].map(fr => {
+          const { c, ctx } = this.createCanvas(28, 28);
+          ctx.fillStyle = secondary; ctx.fillRect(4, 3 + fr, 3, 5); ctx.fillRect(21, 3 + fr, 3, 5);
+          ctx.fillStyle = Palette.bone; ctx.fillRect(4, 2 + fr, 2, 2); ctx.fillRect(22, 2 + fr, 2, 2);
+          ctx.fillStyle = primary; ctx.fillRect(7, 5, 14, 9);
+          ctx.fillStyle = secondary; ctx.fillRect(8, 6, 12, 7);
+          ctx.fillStyle = eye; ctx.fillRect(10, 9, 3, 2); ctx.fillRect(15, 9, 3, 2);
+          ctx.fillStyle = primary; ctx.fillRect(5, 13, 18, 10);
+          ctx.fillStyle = secondary; ctx.fillRect(6, 14, 16, 8);
+          ctx.fillStyle = core; ctx.fillRect(11, 15, 6, 6);
+          ctx.fillStyle = fr === 0 ? eye : Palette.bone; ctx.fillRect(12, 16, 4, 4);
+          ctx.fillStyle = secondary; ctx.fillRect(3, 14 - fr, 4, 6); ctx.fillRect(21, 14 - fr, 4, 6);
+          ctx.fillStyle = core; ctx.fillRect(3, 19 - fr, 3, 2); ctx.fillRect(22, 19 - fr, 3, 2);
+          ctx.fillStyle = primary; ctx.fillRect(7, 22, 5, 4); ctx.fillRect(16, 22, 5, 4);
+          return this.applyPixelOutline(c, Palette.abyss);
+        });
+        this.register(key, frames);
+      },
+
+      init() {
+        // Players P1 & P2: 0=idle, 1=walk, 2=action/cast, 3=downed
+        const mageMapP1 = { H: Palette.crimson, h: Palette.fire, g: Palette.gold, f: Palette.abyss, e: Palette.gold, r: Palette.crimsonDark, c: Palette.fireDark, b: Palette.slateLight };
+        const mageMapP2 = { H: Palette.iceDeep, h: Palette.ice, g: Palette.bone, f: Palette.abyss, e: Palette.ice, r: Palette.moss, c: Palette.twilight, b: Palette.slateLight };
+        const mageIdle = [
+          '....hhhh....', '...hHHHHh...', '..hHHgHHHh..', '..HffffffH..',
+          '..HfefeffH..', '...rHHHHr...', '..rrHHHHrr..', '..rHggggHr..',
+          '..rrHHHHrr..', '...rHHHHr...', '...rc..cr...', '...b....b...'
+        ];
+        const mageWalk = [
+          '....hhhh....', '...hHHHHh...', '..hHHgHHHh..', '..HffffffH..',
+          '..HfefeffH..', '...rHHHHr...', '..rrHHHHrr..', '..rHggggHr..',
+          '...rHHHHrr..', '..rc....cr..', '..b......b..', '............'
+        ];
+        const mageAction = [
+          '....hhhh..g.', '...hHHHHhg..', '..hHHgHHHh..', '..HffffffH..',
+          '..HfefeffH..', '...rHHHHrrg.', '..rrHHHHrrr.', '..rHggggHr..',
+          '..rrHHHHrr..', '...rHHHHr...', '..rc....cr..', '..b......b..'
+        ];
+        const mageDowned = [
+          '............', '............', '............', '............',
+          '............', '..hhhh......', '.hHHHHhrrr..', '.HfefHggggb.',
+          '.hHHHHrrrrb.', '..rHHrrc....', '............', '............'
+        ];
+
+        this.register('p1', [
+          this.fromMatrix(mageIdle, mageMapP1),
+          this.fromMatrix(mageWalk, mageMapP1),
+          this.fromMatrix(mageAction, mageMapP1),
+          this.fromMatrix(mageDowned, mageMapP1)
+        ]);
+        this.register('p2', [
+          this.fromMatrix(mageIdle, mageMapP2),
+          this.fromMatrix(mageWalk, mageMapP2),
+          this.fromMatrix(mageAction, mageMapP2),
+          this.fromMatrix(mageDowned, mageMapP2)
+        ]);
+
+        // Crisp Animated Pixel Status Icons (7x7 -> 9x9 with outline)
+        const fireIconMap = { r: Palette.crimson, f: Palette.fire, g: Palette.gold, w: Palette.bone };
+        this.register('icon_fire', [
+          this.fromMatrix(['...f...', '..fgf..', '.ffgff.', '.frwfr.', '.rfffr.', '..rrr..', '.......'], fireIconMap),
+          this.fromMatrix(['..f....', '..fgf..', '.frgff.', '.ffwfr.', '.rffrr.', '..rrr..', '.......'], fireIconMap)
+        ]);
+        const iceIconMap = { d: Palette.iceDeep, i: Palette.ice, w: Palette.bone };
+        this.register('icon_ice', [
+          this.fromMatrix(['...i...', '.i.w.i.', '..iwi..', 'iwwwwwi', '..iwi..', '.d.i.d.', '...d...'], iceIconMap),
+          this.fromMatrix(['...w...', '.d.i.d.', '..wiw..', 'iwiwiwi', '..wiw..', '.i.d.i.', '...i...'], iceIconMap)
+        ]);
+        const voltIconMap = { d: Palette.voltDark, v: Palette.volt, g: Palette.gold, w: Palette.bone };
+        this.register('icon_lightning', [
+          this.fromMatrix(['...vv..', '..vwv..', '.vwv...', '.vvwwv.', '...vwv.', '..vv...', '.d.....'], voltIconMap),
+          this.fromMatrix(['....vv.', '...vgv.', '..vwv..', '.vvwwv.', '...vgv.', '..vd...', '.d.....'], voltIconMap)
+        ]);
+        const vulnIconMap = { v: Palette.volt, c: Palette.crimson, w: Palette.bone };
+        this.register('icon_vuln', [
+          this.fromMatrix(['.v...v.', '..v.v..', '...w...', '..c.c..', '.c...c.'], vulnIconMap)
+        ]);
+        const helpIconMap = { c: Palette.crimson, g: Palette.gold, w: Palette.bone };
+        this.register('icon_help', [
+          this.fromMatrix(['.cc.cc.', 'cwwccc.', 'cgccccc', '.ccccc.', '..ccc..', '...c...'], helpIconMap),
+          this.fromMatrix(['.gg.gg.', 'gwwggg.', 'gccgggg', '.ggggg.', '..ggg..', '...g...'], helpIconMap)
+        ]);
+
+        // 4 Enemy Archetypes
+        const ashMap = { d: Palette.twilight, m: Palette.slate, l: Palette.ash, e: Palette.fire, g: Palette.gold };
+        this.register('stalker', [
+          this.fromMatrix(['....dddd....','...dmmmmdd..','..dmlmmmlmd.','..dmegemmd..','...dmmmmdd..','..dmmllmmmd.','..dm.mm.md..','.d...dd...d.'], ashMap),
+          this.fromMatrix(['....dddd....','..ddmmmmd...','..dmlmmmlmd.','..dmegemmd..','..ddmmmmdd..','...dmmlmmd..','..d..mm..d..','.....dd.....'], ashMap)
+        ]);
+
+        const skelMap = { b: Palette.bone, a: Palette.ash, p: Palette.voltDark, v: Palette.volt, e: Palette.ice, d: Palette.twilight };
+        this.register('arcanist', [
+          this.fromMatrix(['...bbbb...','..babbab..','..bebebb..','...babb...','..pppppp..','.ppvppvpp.','.pppppppp.','..pp..pp..','..dd..dd..'], skelMap),
+          this.fromMatrix(['...bbbb...','..babbab..','..bebebb..','...babb...','..pppppp..','.ppvppvpp.','.pppppp..','.pp....pp.','.dd....dd.'], skelMap)
+        ]);
+
+        const tankMap = { d: Palette.slateDark, s: Palette.slate, l: Palette.slateLight, f: Palette.fire, g: Palette.gold };
+        this.register('colossus', [
+          this.fromMatrix(['...dddddd...','..dssssssd..','.dslsssslsd.','.dsfssssfsd.','.dssggggssd.','ddssssssssdd','dsllssssllsd','dssssssssssd','.dssd..dssd.','.ddd....ddd.'], tankMap),
+          this.fromMatrix(['...dddddd...','..dssssssd..','.dslsssslsd.','.dsfssssfsd.','.dssggggssd.','ddssssssssdd','dsllssssllsd','.dssssssssd.','..dssd.dssd.','..ddd...ddd.'], tankMap)
+        ]);
+
+        const sumMap = { v: Palette.volt, d: Palette.voltDark, t: Palette.twilight, g: Palette.gold, i: Palette.ice };
+        this.register('summoner', [
+          this.fromMatrix(['....vv....','...vddv...','..vdigdv..','..vddddv..','.tvvvvvvt.','..tddddt..','...tddt...','..t.tt.t..'], sumMap),
+          this.fromMatrix(['....vv....','...vddv...','..vdigdv..','..vddddv..','..tvvvvt..','.ttddddtt.','..t.dd.t..','....tt....'], sumMap)
+        ]);
+
+        // 3 Thematic Biome Bosses
+        this.buildBoss('boss_crypt', Palette.slateDark, Palette.slateLight, Palette.crimson, Palette.gold);
+        this.buildBoss('boss_forge', '#33141a', '#7a3b2e', Palette.fire, Palette.gold);
+        this.buildBoss('boss_abyss', '#1d1236', '#5c3c8a', Palette.ice, Palette.volt);
+
+        // Destructible Pillars (3 Biomes x 3 Damage States)
+        this.buildPillarSet('pillar_stone',   '#23243d', '#3a3f61', '#656c94', '#2c6a6b');
+        this.buildPillarSet('pillar_iron',    '#26141a', '#4a252a', '#7a3b2e', '#ff7b29');
+        this.buildPillarSet('pillar_crystal', '#1c1538', '#332866', '#5ce1e6', '#b56bff');
+
+        // Interactive Braziers (0/1 lit, 2 extinguished)
+        const brazMap = { s: Palette.slate, d: Palette.slateDark, f: Palette.fire, g: Palette.gold, r: Palette.crimson, a: Palette.ash };
+        this.register('brazier', [
+          this.fromMatrix(['....gg....','...gffg...','..gfrrfg..','.ssssssss.','..sdddds..','...sdds...','..ss..ss..'], brazMap),
+          this.fromMatrix(['...gg.....','..gffg....','..frrffg..','.ssssssss.','..sdddds..','...sdds...','..ss..ss..'], brazMap),
+          this.fromMatrix(['..........','...aaaa...','..aassaa..','.ssssssss.','..sdddds..','...sdds...','..ss..ss..'], brazMap)
+        ]);
+
+        // Props: Chest, Altar, Torch
+        const chestMap = { g: Palette.gold, b: Palette.fireDark, d: Palette.crimsonDark, l: Palette.bone };
+        this.register('chest', [this.fromMatrix(['.gggggggg.','gbbbbbbbbg','gbggggggbg','gbbglggbbg','gddddddddg','.gggggggg.'], chestMap)]);
+        const altarMap = { s: Palette.slate, l: Palette.slateLight, r: Palette.crimson, f: Palette.fire };
+        this.register('altar', [this.fromMatrix(['...rffr...','..rrrrrr..','.llllllll.','..ssssss..','..srssrs..','.ssssssss.'], altarMap)]);
+        const torchMap = { g: Palette.gold, f: Palette.fire, r: Palette.crimson, w: Palette.fireDark, s: Palette.slate };
+        this.register('torch', [
+          this.fromMatrix(['..g..','.gfg.','.frf.','..w..','..s..'], torchMap),
+          this.fromMatrix(['.g...','.fgf.','.frf.','..w..','..s..'], torchMap)
+        ]);
+      }
+    };
+
+    /* =========================================================================
+       3. AUDIO ENGINE (LOOKAHEAD SCHEDULER + BIOME SCALES + SIGNATURE REACTION SFX)
+       ========================================================================= */
+    const AudioEngine = {
+      ctx: null,
+      master: null,
+      musicGain: null,
+      sfxGain: null,
+      noiseBuf: null,
+      unlocked: false,
+      mode: 'menu',
+      step: 0,
+      nextNoteTime: 0,
+      timerId: null,
+      bpm: 112,
+
+      init() {
+        if (this.unlocked) {
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.musicGain = this.ctx.createGain();
+          this.sfxGain = this.ctx.createGain();
+          this.musicGain.connect(this.master);
+          this.sfxGain.connect(this.master);
+          this.master.connect(this.ctx.destination);
+
+          const len = this.ctx.sampleRate * 0.65;
+          this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+          this.applyVolumes();
+          this.unlocked = true;
+          this.nextNoteTime = this.ctx.currentTime + 0.05;
+          this.startScheduler();
+        } catch (e) {}
+      },
+
+      applyVolumes() {
+        if (!this.ctx) return;
+        const m = Save.data.muted ? 0 : 1;
+        this.master.gain.setTargetAtTime(m, this.ctx.currentTime, 0.02);
+        this.musicGain.gain.setTargetAtTime(Save.data.volMusic * 0.28, this.ctx.currentTime, 0.03);
+        this.sfxGain.gain.setTargetAtTime(Save.data.volSfx * 0.52, this.ctx.currentTime, 0.03);
+      },
+
+      setMode(newMode) {
+        this.mode = newMode;
+        const b = Biomes[World.biomeIdx] || Biomes[0];
+        this.bpm = newMode === 'boss' ? b.bpm + 14 : (newMode === 'combat' ? b.bpm : 94);
+      },
+
+      startScheduler() {
+        if (this.timerId) clearInterval(this.timerId);
+        this.timerId = setInterval(() => {
+          if (!this.ctx || this.ctx.state !== 'running' || this.mode === 'silent') return;
+          while (this.nextNoteTime < this.ctx.currentTime + 0.1) {
+            this.scheduleStep(this.step, this.nextNoteTime);
+            this.nextNoteTime += (60 / this.bpm) / 4;
+            this.step = (this.step + 1) % 16;
+          }
+        }, 25);
+      },
+
+      playTone(freq, time, dur, type, vol, target, filterHz = 0, slideTo = 0) {
+        if (!this.ctx || !freq) return;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, time);
+        if (slideTo > 0) osc.frequency.exponentialRampToValueAtTime(slideTo, time + dur);
+        if (filterHz > 0) {
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(filterHz, time);
+          osc.connect(flt); flt.connect(g);
+        } else {
+          osc.connect(g);
+        }
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.linearRampToValueAtTime(vol, time + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+        g.connect(target);
+        osc.start(time);
+        osc.stop(time + dur + 0.02);
+      },
+
+      playNoise(time, dur, vol, filterHz, target) {
+        if (!this.ctx || !this.noiseBuf) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(filterHz, time);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, time);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+        src.connect(flt); flt.connect(g); g.connect(target);
+        src.start(time);
+        src.stop(time + dur + 0.02);
+      },
+
+      playKick(time, vol) {
+        this.playTone(145, time, 0.11, 'sine', vol, this.musicGain, 0, 38);
+      },
+
+      scheduleStep(st, time) {
+        const b = Biomes[World.biomeIdx] || Biomes[0];
+        const sc = b.scale;
+        const isMenu = this.mode === 'menu';
+        const isBoss = this.mode === 'boss';
+        const pat = [0, -1, 1, 3, 2, 1, 0, -1, 3, -1, 4, 3, 2, 1, 0, -1];
+        const idx = pat[st];
+        const leadFreq = idx >= 0 ? sc[idx] : 0;
+        const bassFreq = sc[st < 8 ? 0 : (st < 12 ? 2 : 1)] * 0.5;
+
+        if (leadFreq) {
+          this.playTone(leadFreq, time, isMenu ? 0.28 : 0.14, 'square', isMenu ? 0.12 : 0.14, this.musicGain, isMenu ? 1400 : 2100);
+        }
+        if (st % 2 === 0 || !isMenu) {
+          this.playTone(bassFreq, time, 0.18, 'triangle', 0.26, this.musicGain);
+        }
+        if (isBoss) {
+          this.playTone(sc[st % sc.length] * 2, time, 0.08, 'sawtooth', 0.1, this.musicGain, 1900);
+        } else if (!isMenu && st % 4 === 2) {
+          this.playTone(bassFreq * 1.5, time, 0.14, 'triangle', 0.11, this.musicGain, 1500);
+        }
+        if (!isMenu) {
+          if (st % 4 === 0) this.playKick(time, 0.4);
+          if (st % 8 === 4) this.playNoise(time, 0.09, 0.2, 1600, this.musicGain);
+          if (st % 2 === 1) this.playNoise(time, 0.03, 0.08, 6200, this.musicGain);
+        }
+      },
+
+      sfx(type, extra = 0) {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const t = this.ctx.currentTime;
+        const p = 0.94 + Math.random() * 0.12;
+        switch (type) {
+          case 'fire':
+            this.playTone(255 * p, t, 0.09, 'sawtooth', 0.2, this.sfxGain, 1400, 140);
+            this.playNoise(t, 0.07, 0.14, 900, this.sfxGain);
+            break;
+          case 'ice':
+            this.playTone(760 * p, t, 0.08, 'triangle', 0.2, this.sfxGain);
+            this.playTone(1160 * p, t + 0.02, 0.07, 'sine', 0.14, this.sfxGain);
+            break;
+          case 'lightning':
+            this.playTone(540 * p, t, 0.06, 'square', 0.17, this.sfxGain, 2600, 920);
+            this.playNoise(t, 0.05, 0.17, 3800, this.sfxGain);
+            break;
+          case 'hit':
+            this.playTone(150 * p, t, 0.06, 'square', 0.22, this.sfxGain, 800, 90);
+            this.playNoise(t, 0.04, 0.15, 1200, this.sfxGain);
+            break;
+          case 'pillar_hit':
+            this.playTone(110 * p, t, 0.07, 'triangle', 0.25, this.sfxGain, 600);
+            this.playNoise(t, 0.05, 0.22, 950, this.sfxGain);
+            break;
+          case 'pillar_break':
+            this.playTone(82, t, 0.28, 'sawtooth', 0.34, this.sfxGain, 350, 38);
+            this.playNoise(t, 0.28, 0.36, 520, this.sfxGain);
+            break;
+          case 'brazier':
+            this.playTone(190 * p, t, 0.22, 'sawtooth', 0.28, this.sfxGain, 1200, 75);
+            this.playNoise(t, 0.24, 0.3, 650, this.sfxGain);
+            break;
+          case 'steam':
+            this.playNoise(t, 0.34, 0.26, 2800, this.sfxGain);
+            break;
+          case 'shock':
+            this.playTone(680 * p, t, 0.13, 'square', 0.21, this.sfxGain, 3200, 290);
+            this.playNoise(t, 0.12, 0.22, 4200, this.sfxGain);
+            break;
+          case 'geyser':
+            this.playTone(95, t, 0.32, 'sawtooth', 0.34, this.sfxGain, 500, 42);
+            this.playNoise(t, 0.3, 0.32, 480, this.sfxGain);
+            break;
+
+          // Distinct Signature SFX for the 3 Evolved Reactions + Wall Slam + Coop Combo + Revive
+          case 'react_thermal': // Choque Térmico: thermal boom + long steam hiss
+            this.playTone(210 * p, t, 0.18, 'triangle', 0.32, this.sfxGain, 1000, 68);
+            this.playNoise(t + 0.03, 0.38, 0.3, 2900, this.sfxGain);
+            this.playTone(880 * p, t, 0.09, 'sine', 0.16, this.sfxGain, 0, 420);
+            break;
+          case 'react_superconductor': // Supercondutor: crystal shatter + rapid electric crackles
+            this.playTone(1320 * p, t, 0.08, 'triangle', 0.25, this.sfxGain, 0, 1760);
+            this.playTone(980 * p, t + 0.05, 0.1, 'square', 0.22, this.sfxGain, 3400, 320);
+            this.playTone(1480 * p, t + 0.11, 0.09, 'square', 0.18, this.sfxGain, 3800, 660);
+            this.playNoise(t + 0.02, 0.22, 0.26, 4600, this.sfxGain);
+            break;
+          case 'react_overload': // Sobrecarga: heavy bass explosion + crack
+            this.playTone(155 * p, t, 0.32, 'sawtooth', 0.38, this.sfxGain, 900, 36);
+            this.playTone(340 * p, t, 0.16, 'square', 0.26, this.sfxGain, 1800, 95);
+            this.playNoise(t, 0.28, 0.36, 620, this.sfxGain);
+            break;
+          case 'wall_slam': // Impacto na parede / pilar
+            this.playTone(115 * p, t, 0.16, 'sawtooth', 0.36, this.sfxGain, 520, 44);
+            this.playNoise(t, 0.16, 0.34, 780, this.sfxGain);
+            break;
+          case 'coop_combo': // Acorde chiptune triunfante de COMBO COOP!
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+              this.playTone(f, t + idx * 0.045, 0.22, 'square', 0.19, this.sfxGain, 2800);
+            });
+            break;
+          case 'revive_tick': // Pulso crescente de reanimação (extra = progresso 0..1)
+            this.playTone(360 + extra * 340, t, 0.1, 'triangle', 0.18, this.sfxGain);
+            break;
+          case 'revive_done': // Explosão protetora + fanfarra curta
+            [440, 554.37, 659.25, 880].forEach((f, idx) => {
+              this.playTone(f, t + idx * 0.05, 0.24, 'triangle', 0.24, this.sfxGain);
+            });
+            this.playNoise(t, 0.18, 0.22, 1600, this.sfxGain);
+            break;
+
+          case 'dash':
+            this.playNoise(t, 0.1, 0.2, 2200, this.sfxGain);
+            this.playTone(320 * p, t, 0.08, 'triangle', 0.18, this.sfxGain);
+            break;
+          case 'pickup':
+            this.playTone((480 + Math.min(extra, 10) * 45) * p, t, 0.09, 'triangle', 0.22, this.sfxGain);
+            break;
+          case 'relic':
+            [440, 554.37, 659.25, 880].forEach((f, i) => this.playTone(f, t + i * 0.06, 0.18, 'square', 0.18, this.sfxGain, 2400));
+            break;
+          case 'boss':
+            this.playTone(95, t, 0.45, 'sawtooth', 0.38, this.sfxGain, 450, 55);
+            this.playNoise(t, 0.4, 0.28, 350, this.sfxGain);
+            break;
+          case 'gameover':
+            [293.66, 261.63, 220, 174.61].forEach((f, i) => this.playTone(f, t + i * 0.14, 0.28, 'sawtooth', 0.22, this.sfxGain, 1100));
+            break;
+          case 'click':
+            this.playTone(620, t, 0.04, 'square', 0.14, this.sfxGain, 1800);
+            break;
+        }
+      }
+    };
+
+    /* =========================================================================
+       4. NETADAPTER (PEERJS + AUTOMATIC BROADCASTCHANNEL FALLBACK + RECONNECT)
+       ========================================================================= */
+    const NetAdapter = {
+      active: false,
+      isHost: false,
+      transport: 'none',
+      roomCode: '',
+      peer: null,
+      conn: null,
+      bc: null,
+      connected: false,
+      remoteInput: { mx: 0, my: 0, atk: false, skill: false, dash: false, elem: false, aimX: 0, aimY: 0, useMouseAim: false },
+      eventQueue: [],
+      lastSnapAt: 0,
+
+      genCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      },
+
+      queueEvent(ev) {
+        if (this.active && this.isHost && this.connected) {
+          if (this.eventQueue.length < 28) this.eventQueue.push(ev);
+        }
+      },
+
+      close() {
+        this.active = false;
+        this.connected = false;
+        this.eventQueue.length = 0;
+        try { if (this.conn) this.conn.close(); } catch (e) {}
+        try { if (this.peer) this.peer.destroy(); } catch (e) {}
+        try { if (this.bc) this.bc.close(); } catch (e) {}
+        this.conn = null; this.peer = null; this.bc = null;
+        try { localStorage.removeItem(Config.SESSION_KEY); } catch (e) {}
+      },
+
+      startRoom(isHost, code) {
+        this.close();
+        this.active = true;
+        this.isHost = isHost;
+        this.roomCode = (code || this.genCode()).toUpperCase();
+        try { localStorage.setItem(Config.SESSION_KEY, JSON.stringify({ room: this.roomCode, isHost })); } catch (e) {}
+        UI.showLobbyRoom(this.roomCode, isHost);
+
+        const canPeer = typeof window.Peer === 'function' && navigator.onLine;
+        if (canPeer) this.initPeerJS();
+        else this.initBroadcastFallback('PeerJS indisponível — usando Rede Local entre Abas (BroadcastChannel).');
+      },
+
+      initPeerJS() {
+        this.transport = 'peerjs';
+        const peerId = this.isHost ? `brasa-ruina-v3-${this.roomCode}` : undefined;
+        let settled = false;
+        const fallbackTimer = setTimeout(() => {
+          if (!settled && !this.connected) {
+            this.initBroadcastFallback('Conexão P2P bloqueada/lenta — ativado modo Rede Local entre Abas.');
+          }
+        }, 4000);
+
+        try {
+          this.peer = new window.Peer(peerId, { debug: 0 });
+          this.peer.on('open', () => {
+            settled = true;
+            clearTimeout(fallbackTimer);
+            if (this.isHost) {
+              UI.setNetStatus(`Sala P2P ${this.roomCode} aberta! Aguardando Jogador 2...`);
+              UI.updateLobbyPlayers(false);
+            } else {
+              UI.setNetStatus(`Conectando à sala ${this.roomCode}...`);
+              const c = this.peer.connect(`brasa-ruina-v3-${this.roomCode}`, { reliable: false });
+              this.bindPeerConn(c);
+            }
+          });
+          this.peer.on('connection', c => { if (this.isHost && !this.conn) this.bindPeerConn(c); });
+          this.peer.on('error', () => {
+            clearTimeout(fallbackTimer);
+            this.initBroadcastFallback('Rede P2P indisponível — modo Rede Local entre Abas ativado.');
+          });
+        } catch (e) {
+          clearTimeout(fallbackTimer);
+          this.initBroadcastFallback('Fallback local ativado (BroadcastChannel entre abas).');
+        }
+      },
+
+      bindPeerConn(c) {
+        this.conn = c;
+        c.on('open', () => {
+          this.connected = true;
+          UI.setNetStatus(`Conectado via PeerJS! Sala ${this.roomCode} pronta.`);
+          UI.updateLobbyPlayers(true);
+        });
+        c.on('data', msg => this.onMessage(msg));
+        c.on('close', () => {
+          this.connected = false;
+          UI.toast('Jogador remoto desconectou.');
+          UI.updateLobbyPlayers(false);
+        });
+      },
+
+      initBroadcastFallback(reason) {
+        try { if (this.peer) this.peer.destroy(); } catch (e) {}
+        this.peer = null;
+        this.transport = 'broadcast';
+        UI.setNetStatus(reason);
+        if (typeof BroadcastChannel === 'undefined') return;
+        this.bc = new BroadcastChannel(`brasa_ruina_v3_${this.roomCode}`);
+        this.bc.onmessage = ev => this.onMessage(ev.data);
+        if (!this.isHost) this.send({ t: 'hello' });
+        else UI.updateLobbyPlayers(false);
+      },
+
+      send(msg) {
+        if (!this.active) return;
+        if (this.transport === 'peerjs' && this.conn && this.conn.open) this.conn.send(msg);
+        else if (this.transport === 'broadcast' && this.bc) this.bc.postMessage(msg);
+      },
+
+      onMessage(msg) {
+        if (!msg || !msg.t) return;
+        if (msg.t === 'hello' && this.isHost) {
+          this.connected = true;
+          this.send({ t: 'welcome' });
+          UI.setNetStatus(`Jogador 2 conectado (Local/Abas)! Sala ${this.roomCode}`);
+          UI.updateLobbyPlayers(true);
+          if (Game.state === 'playing') this.send({ t: 'start' });
+        } else if (msg.t === 'welcome' && !this.isHost) {
+          this.connected = true;
+          UI.setNetStatus(`Conectado ao Host na sala ${this.roomCode}! Aguardando início.`);
+          UI.updateLobbyPlayers(true);
+        } else if (msg.t === 'start' && !this.isHost) {
+          Game.start('online_client');
+        } else if (msg.t === 'inp' && this.isHost) {
+          // Preserve edge-triggered elem press until consumed by fixed timestep
+          const pendingElem = this.remoteInput.elem || Boolean(msg.d.elem);
+          this.remoteInput = Object.assign({}, msg.d, { elem: pendingElem });
+        } else if (msg.t === 'snap' && !this.isHost) {
+          Game.applySnapshot(msg.d);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && NetAdapter.active && !NetAdapter.isHost) {
+        if (NetAdapter.transport === 'broadcast') {
+          NetAdapter.send({ t: 'hello' });
+        } else if (NetAdapter.transport === 'peerjs' && (!NetAdapter.conn || !NetAdapter.conn.open)) {
+          try {
+            const sess = JSON.parse(localStorage.getItem(Config.SESSION_KEY) || 'null');
+            if (sess && sess.room) NetAdapter.startRoom(false, sess.room);
+          } catch (e) {}
+        }
+      }
+    });
+
+    /* =========================================================================
+       5. INPUT MANAGER (KEYBOARD + MOUSE + GAMEPAD API + TOUCH)
+       ========================================================================= */
+    const Input = {
+      keys: {},
+      justPressed: {},
+      prevGpElem: [false, false],
+      mouse: { x: Config.W / 2, y: Config.H / 2, down: false, rdown: false },
+      touch: { active: false, mx: 0, my: 0, atk: false, skill: false, dash: false, elem: false },
+
+      init(canvas) {
+        window.addEventListener('keydown', e => {
+          AudioEngine.init();
+          if (!this.keys[e.code]) this.justPressed[e.code] = true;
+          this.keys[e.code] = true;
+          if (e.code === 'Escape' && (Game.state === 'playing' || Game.state === 'paused')) Game.togglePause();
+        });
+        window.addEventListener('keyup', e => { this.keys[e.code] = false; });
+
+        canvas.addEventListener('mousemove', e => {
+          const r = canvas.getBoundingClientRect();
+          this.mouse.x = ((e.clientX - r.left) / r.width) * Config.W;
+          this.mouse.y = ((e.clientY - r.top) / r.height) * Config.H;
+        });
+        canvas.addEventListener('mousedown', e => {
+          AudioEngine.init();
+          if (e.button === 0) this.mouse.down = true;
+          if (e.button === 2) this.mouse.rdown = true;
+        });
+        window.addEventListener('mouseup', e => {
+          if (e.button === 0) this.mouse.down = false;
+          if (e.button === 2) this.mouse.rdown = false;
+        });
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+        const onFirstTouch = () => {
+          AudioEngine.init();
+          this.touch.active = true;
+          document.getElementById('touchControls').classList.add('visible');
+          window.removeEventListener('touchstart', onFirstTouch);
+        };
+        window.addEventListener('touchstart', onFirstTouch, { passive: true });
+        this.bindTouchUI();
+      },
+
+      bindTouchUI() {
+        const base = document.getElementById('joyBase');
+        const knob = document.getElementById('joyKnob');
+        let joyId = null;
+
+        const updateJoy = (cx, cy) => {
+          const r = base.getBoundingClientRect();
+          const dx = cx - (r.left + r.width / 2);
+          const dy = cy - (r.top + r.height / 2);
+          const maxR = r.width * 0.42;
+          const dist = Math.hypot(dx, dy);
+          const cl = Math.min(dist, maxR);
+          const ang = Math.atan2(dy, dx);
+          const kx = Math.cos(ang) * cl, ky = Math.sin(ang) * cl;
+          knob.style.transform = `translate(${kx}px, ${ky}px)`;
+          this.touch.mx = dist > 6 ? kx / maxR : 0;
+          this.touch.my = dist > 6 ? ky / maxR : 0;
+        };
+
+        base.addEventListener('touchstart', e => { e.preventDefault(); joyId = e.changedTouches[0].identifier; updateJoy(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: false });
+        base.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyId) updateJoy(t.clientX, t.clientY); }, { passive: false });
+        const endJoy = e => { for (const t of e.changedTouches) if (t.identifier === joyId) { joyId = null; knob.style.transform = 'translate(0,0)'; this.touch.mx = 0; this.touch.my = 0; } };
+        base.addEventListener('touchend', endJoy);
+        base.addEventListener('touchcancel', endJoy);
+
+        const bindBtn = (id, key) => {
+          const el = document.getElementById(id);
+          el.addEventListener('touchstart', e => { e.preventDefault(); this.touch[key] = true; }, { passive: false });
+          el.addEventListener('touchend', e => { e.preventDefault(); this.touch[key] = false; }, { passive: false });
+          el.addEventListener('touchcancel', () => { this.touch[key] = false; });
+        };
+        bindBtn('tBtnAtk', 'atk'); bindBtn('tBtnSkill', 'skill'); bindBtn('tBtnDash', 'dash'); bindBtn('tBtnElem', 'elem');
+      },
+
+      getConnectedGamepads() {
+        if (!navigator.getGamepads) return [];
+        return Array.from(navigator.getGamepads()).filter(Boolean);
+      },
+
+      readGamepad(slotIdx, gp) {
+        if (!gp) return null;
+        const elemNow = Boolean((gp.buttons[3] && gp.buttons[3].pressed) || (gp.buttons[5] && gp.buttons[5].pressed));
+        const elemJust = elemNow && !this.prevGpElem[slotIdx];
+        this.prevGpElem[slotIdx] = elemNow;
+        return {
+          mx: Math.abs(gp.axes[0]) > 0.2 ? gp.axes[0] : 0,
+          my: Math.abs(gp.axes[1]) > 0.2 ? gp.axes[1] : 0,
+          atk: Boolean((gp.buttons[0] && gp.buttons[0].pressed) || (gp.buttons[7] && gp.buttons[7].pressed)),
+          dash: Boolean(gp.buttons[1] && gp.buttons[1].pressed),
+          skill: Boolean((gp.buttons[2] && gp.buttons[2].pressed) || (gp.buttons[4] && gp.buttons[4].pressed)),
+          elem: elemJust
+        };
+      },
+
+      getP1(camX, camY) {
+        const gps = this.getConnectedGamepads();
+        // In Coop Local with 1 gamepad, reserve gp[0] for P2 so P1 uses Keyboard+Mouse seamlessly
+        const gpP1 = (Game.mode === 'coop' && gps.length === 1) ? null : (gps[0] || null);
+        const g = this.readGamepad(0, gpP1);
+
+        let mx = (this.keys['KeyD'] ? 1 : 0) - (this.keys['KeyA'] ? 1 : 0);
+        let my = (this.keys['KeyS'] ? 1 : 0) - (this.keys['KeyW'] ? 1 : 0);
+        if (this.touch.active && (Math.abs(this.touch.mx) > 0.05 || Math.abs(this.touch.my) > 0.05)) {
+          mx = this.touch.mx; my = this.touch.my;
+        }
+        if (g && (Math.abs(g.mx) > 0.05 || Math.abs(g.my) > 0.05)) {
+          mx = g.mx; my = g.my;
+        }
+        const len = Math.hypot(mx, my);
+        if (len > 1) { mx /= len; my /= len; }
+
+        const elem = Boolean(this.justPressed['KeyQ'] || this.touch.elem || (g && g.elem));
+        if (this.touch.elem) this.touch.elem = false;
+
+        return {
+          mx, my,
+          atk: Boolean(this.mouse.down || this.keys['Space'] || this.keys['KeyJ'] || this.touch.atk || (g && g.atk)),
+          skill: Boolean(this.mouse.rdown || this.keys['KeyE'] || this.keys['KeyK'] || this.touch.skill || (g && g.skill)),
+          dash: Boolean(this.keys['ShiftLeft'] || this.touch.dash || (g && g.dash)),
+          elem,
+          aimX: this.mouse.x + camX,
+          aimY: this.mouse.y + camY,
+          useMouseAim: !this.touch.active && !this.keys['KeyJ'] && !this.keys['Space'] && !g
+        };
+      },
+
+      getP2() {
+        const gps = this.getConnectedGamepads();
+        const gpP2 = gps.length >= 2 ? gps[1] : (gps.length === 1 ? gps[0] : null);
+        const g = this.readGamepad(1, gpP2);
+
+        let mx = (this.keys['ArrowRight'] ? 1 : 0) - (this.keys['ArrowLeft'] ? 1 : 0);
+        let my = (this.keys['ArrowDown'] ? 1 : 0) - (this.keys['ArrowUp'] ? 1 : 0);
+        if (g && (Math.abs(g.mx) > 0.05 || Math.abs(g.my) > 0.05)) {
+          mx = g.mx; my = g.my;
+        }
+        const len = Math.hypot(mx, my);
+        if (len > 1) { mx /= len; my /= len; }
+
+        return {
+          mx, my,
+          atk: Boolean(this.keys['Enter'] || this.keys['KeyL'] || (g && g.atk)),
+          skill: Boolean(this.keys['KeyM'] || this.keys['Period'] || (g && g.skill)),
+          dash: Boolean(this.keys['ShiftRight'] || this.keys['Numpad0'] || (g && g.dash)),
+          elem: Boolean(this.justPressed['KeyO'] || this.justPressed['KeyU'] || this.justPressed['Numpad1'] || (g && g.elem)),
+          useMouseAim: false
+        };
+      },
+
+      endFrame() { this.justPressed = {}; }
+    };
+
+    /* =========================================================================
+       6. PARTICLES, FLOATING TEXTS, JAGGED LIGHTNING ARCS & LIGHT PULSES
+       ========================================================================= */
+    const Particles = {
+      list: [],
+      texts: [],
+      bolts: [],
+      pulses: [],
+
+      clear() {
+        this.list.length = 0;
+        this.texts.length = 0;
+        this.bolts.length = 0;
+        this.pulses.length = 0;
+      },
+
+      spawn(x, y, vx, vy, color, size = 2, life = 0.45, grav = 0) {
+        if (this.list.length > 320) this.list.shift();
+        this.list.push({ x, y, vx, vy, color, size, life, maxLife: life, grav });
+      },
+
+      burst(x, y, color, count = 12, speed = 70, size = 2) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = speed * (0.35 + Math.random() * 0.75);
+          this.spawn(x, y, Math.cos(a) * sp, Math.sin(a) * sp, color, size, 0.25 + Math.random() * 0.35, 35);
+        }
+      },
+
+      text(x, y, msg, color = Palette.bone, big = false, sync = false) {
+        this.texts.push({ x, y, vx: (Math.random() - 0.5) * 14, vy: big ? -42 : -30, msg, color, big, life: big ? 1.05 : 0.65, maxLife: big ? 1.05 : 0.65 });
+        if (sync) NetAdapter.queueEvent({ t: 'txt', x: x | 0, y: y | 0, m: msg, c: color, b: big ? 1 : 0 });
+      },
+
+      bolt(x1, y1, x2, y2, color = Palette.volt, sync = false) {
+        // Precompute pixelated jagged intermediate points
+        const segs = 4;
+        const pts = [{ x: x1, y: y1 }];
+        for (let s = 1; s < segs; s++) {
+          const t = s / segs;
+          pts.push({
+            x: Math.round(x1 + (x2 - x1) * t + (Math.random() - 0.5) * 14),
+            y: Math.round(y1 + (y2 - y1) * t + (Math.random() - 0.5) * 14)
+          });
+        }
+        pts.push({ x: x2, y: y2 });
+        this.bolts.push({ pts, color, life: 0.26, maxLife: 0.26 });
+        if (sync) NetAdapter.queueEvent({ t: 'bolt', x1: x1 | 0, y1: y1 | 0, x2: x2 | 0, y2: y2 | 0, c: color });
+      },
+
+      pulse(x, y, color = Palette.gold, maxR = 68, sync = false) {
+        this.pulses.push({ x, y, color, maxR, life: 0.45, maxLife: 0.45 });
+        if (sync) NetAdapter.queueEvent({ t: 'pulse', x: x | 0, y: y | 0, c: color, r: maxR | 0 });
+      },
+
+      update(dt) {
+        for (let i = this.list.length - 1; i >= 0; i--) {
+          const p = this.list[i];
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          p.vy += p.grav * dt; p.vx *= 0.94; p.vy *= 0.94;
+          p.life -= dt;
+          if (p.life <= 0) this.list.splice(i, 1);
+        }
+        for (let i = this.texts.length - 1; i >= 0; i--) {
+          const t = this.texts[i];
+          t.x += t.vx * dt; t.y += t.vy * dt; t.vy += 58 * dt; t.life -= dt;
+          if (t.life <= 0) this.texts.splice(i, 1);
+        }
+        for (let i = this.bolts.length - 1; i >= 0; i--) {
+          this.bolts[i].life -= dt;
+          if (this.bolts[i].life <= 0) this.bolts.splice(i, 1);
+        }
+        for (let i = this.pulses.length - 1; i >= 0; i--) {
+          this.pulses[i].life -= dt;
+          if (this.pulses[i].life <= 0) this.pulses.splice(i, 1);
+        }
+      }
+    };
+
+    /* =========================================================================
+       7. WORLD (3 EVOLVING BIOMES + PILLARS + BRAZIERS + PUDDLES + DECALS)
+       ========================================================================= */
+    const World = {
+      biomeIdx: 0,
+      bgCanvas: null,
+      decalCanvas: null,
+      decalCtx: null,
+      torches: [],
+      pillars: [],
+      braziers: [],
+      puddles: [],
+      hazards: [],
+      hazardTimer: 4.0,
+
+      init() {
+        const dc = SpriteForge.createCanvas(Config.ARENA_W, Config.ARENA_H);
+        this.decalCanvas = dc.c;
+        this.decalCtx = dc.ctx;
+        this.buildBiome(0, false);
+      },
+
+      buildBiome(idx, showBanner = true) {
+        this.biomeIdx = idx % Biomes.length;
+        const b = Biomes[this.biomeIdx];
+        this.clearDecals();
+        this.hazards = [];
+        this.hazardTimer = 3.2;
+
+        const bg = SpriteForge.createCanvas(Config.ARENA_W, Config.ARENA_H);
+        this.bgCanvas = bg.c;
+        const ctx = bg.ctx;
+        const tile = 16;
+
+        for (let ty = 0; ty < Config.ARENA_H; ty += tile) {
+          for (let tx = 0; tx < Config.ARENA_W; tx += tile) {
+            const hash = Math.abs(Math.sin((tx + idx * 37) * 12.9898 + ty * 78.233) * 43758.5453) % 1;
+            const isWall = tx < Config.WALL || tx >= Config.ARENA_W - Config.WALL || ty < Config.WALL || ty >= Config.ARENA_H - Config.WALL;
+            if (isWall) {
+              ctx.fillStyle = b.wallBg; ctx.fillRect(tx, ty, tile, tile);
+              ctx.fillStyle = b.wallFace; ctx.fillRect(tx + 1, ty + 1, tile - 2, tile - 4);
+              ctx.fillStyle = b.wallTop; ctx.fillRect(tx + 1, ty + 1, tile - 2, 2);
+            } else {
+              ctx.fillStyle = hash < 0.25 ? b.floorA : (hash < 0.85 ? b.floorB : b.floorC);
+              ctx.fillRect(tx, ty, tile, tile);
+              ctx.fillStyle = b.grout;
+              ctx.fillRect(tx, ty, tile, 1); ctx.fillRect(tx, ty, 1, tile);
+
+              if (this.biomeIdx === 0 && hash > 0.84 && hash < 0.92) {
+                ctx.fillStyle = b.detail; ctx.fillRect(tx + 3, ty + 4, 4, 2); ctx.fillRect(tx + 5, ty + 6, 3, 2);
+              } else if (this.biomeIdx === 1 && hash > 0.86) {
+                ctx.fillStyle = '#170c12'; ctx.fillRect(tx + 3, ty + 3, 10, 10);
+                ctx.fillStyle = b.detail; ctx.fillRect(tx + 5, ty + 5, 6, 6);
+                ctx.fillStyle = '#472128'; ctx.fillRect(tx + 3, ty + 7, 10, 2); ctx.fillRect(tx + 7, ty + 3, 2, 10);
+              } else if (this.biomeIdx === 2 && hash > 0.86) {
+                ctx.fillStyle = b.detail; ctx.fillRect(tx + 6, ty + 4, 4, 1); ctx.fillRect(tx + 7, ty + 5, 2, 6);
+              }
+            }
+          }
+        }
+
+        ctx.fillStyle = 'rgba(11, 12, 24, 0.55)';
+        ctx.fillRect(Config.WALL, Config.WALL, Config.ARENA_W - Config.WALL * 2, 10);
+        ctx.fillRect(Config.WALL, Config.WALL, 8, Config.ARENA_H - Config.WALL * 2);
+
+        ctx.strokeStyle = b.ring;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(Config.ARENA_W / 2, Config.ARENA_H / 2, 56, 0, Math.PI * 2);
+        ctx.stroke();
+
+        this.torches = [
+          { x: 110, y: Config.WALL - 2 }, { x: 320, y: Config.WALL - 2 }, { x: 530, y: Config.WALL - 2 },
+          { x: 110, y: Config.ARENA_H - Config.WALL + 6 }, { x: 530, y: Config.ARENA_H - Config.WALL + 6 },
+          { x: Config.WALL - 2, y: 200 }, { x: Config.ARENA_W - Config.WALL + 2, y: 200 }
+        ];
+
+        const pillarCoords = this.biomeIdx === 1
+          ? [[165, 115], [475, 115], [165, 285], [475, 285], [320, 105], [320, 295]]
+          : [[180, 120], [460, 120], [180, 280], [460, 280]];
+        this.pillars = pillarCoords.map(([x, y], i) => ({
+          id: i, x, y, r: 11, hp: 90, maxHp: 90, hitFlash: 0, alive: true
+        }));
+
+        this.braziers = [
+          { id: 0, x: 255, y: 150, r: 8, lit: true, cd: 0, hitFlash: 0 },
+          { id: 1, x: 385, y: 150, r: 8, lit: true, cd: 0, hitFlash: 0 },
+          { id: 2, x: 255, y: 250, r: 8, lit: true, cd: 0, hitFlash: 0 },
+          { id: 3, x: 385, y: 250, r: 8, lit: true, cd: 0, hitFlash: 0 }
+        ];
+
+        this.puddles = [
+          { id: 0, x: 125, y: 200, rx: 32, ry: 20, state: 'normal', timer: 0, tick: 0, owner: null },
+          { id: 1, x: 515, y: 200, rx: 32, ry: 20, state: 'normal', timer: 0, tick: 0, owner: null },
+          { id: 2, x: 320, y: 200, rx: 28, ry: 18, state: 'normal', timer: 0, tick: 0, owner: null }
+        ];
+
+        UI.setBiomePill(b.name, b.accent);
+        if (showBanner) UI.showBiomeBanner(b.name, b.hazardName, b.accent);
+      },
+
+      clearDecals() {
+        if (this.decalCtx) this.decalCtx.clearRect(0, 0, Config.ARENA_W, Config.ARENA_H);
+      },
+
+      stampDecal(x, y, type) {
+        const ctx = this.decalCtx;
+        if (!ctx) return;
+        ctx.save();
+        if (type === 'burn') {
+          ctx.fillStyle = 'rgba(11, 12, 24, 0.48)';
+          ctx.beginPath(); ctx.arc(x, y, 8 + Math.random() * 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(184, 59, 29, 0.28)';
+          ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+        } else if (type === 'frost') {
+          ctx.fillStyle = 'rgba(92, 225, 230, 0.26)';
+          ctx.beginPath(); ctx.arc(x, y, 9 + Math.random() * 4, 0, Math.PI * 2); ctx.fill();
+        } else if (type === 'scorch') {
+          ctx.strokeStyle = 'rgba(181, 107, 255, 0.35)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 4; i++) {
+            const a = Math.random() * Math.PI * 2;
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); ctx.stroke();
+          }
+        } else if (type === 'rubble') {
+          const b = Biomes[this.biomeIdx];
+          for (let i = 0; i < 9; i++) {
+            ctx.fillStyle = i % 2 === 0 ? b.wallFace : b.wallTop;
+            ctx.fillRect(x + (Math.random() - 0.5) * 20, y + (Math.random() - 0.5) * 16, 3 + Math.random() * 3, 2 + Math.random() * 3);
+          }
+        } else if (type === 'ash') {
+          ctx.fillStyle = 'rgba(140, 138, 158, 0.28)';
+          ctx.fillRect(x - 2, y - 1, 4, 2);
+        }
+        ctx.restore();
+      },
+
+      damagePillar(pil, dmg, sourcePlayer) {
+        if (!pil || !pil.alive) return;
+        pil.hp -= dmg;
+        pil.hitFlash = 0.08;
+        AudioEngine.sfx('pillar_hit');
+        Particles.burst(pil.x, pil.y, Biomes[this.biomeIdx].wallTop, 6, 60, 2);
+
+        if (pil.hp <= 0) {
+          pil.alive = false;
+          AudioEngine.sfx('pillar_break');
+          NetAdapter.queueEvent({ t: 'sfx', n: 'pillar_break' });
+          Game.addTrauma(0.55);
+          this.stampDecal(pil.x, pil.y, 'rubble');
+          Particles.burst(pil.x, pil.y, Biomes[this.biomeIdx].wallTop, 22, 95, 3);
+          Particles.text(pil.x, pil.y - 12, 'DESABOU!', Palette.gold, false, true);
+          Save.unlock('demolisher', 'Demolidor de Ruínas');
+
+          for (const e of Game.enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - pil.x, e.y - pil.y) < 42) {
+              Game.applyDamage(e, 34, null, sourcePlayer);
+            }
+          }
+          Game.pickups.push({ type: Math.random() < 0.4 ? 'hp' : 'soul', x: pil.x, y: pil.y, vx: (Math.random() - 0.5) * 30, vy: -15 });
+        }
+      },
+
+      hitBrazier(br, elem, sourcePlayer) {
+        if (!br.lit) {
+          if (elem === 'fire') {
+            br.lit = true; br.cd = 0;
+            Particles.burst(br.x, br.y, Palette.fire, 10, 55, 2);
+            AudioEngine.sfx('fire');
+          }
+          return;
+        }
+        br.hitFlash = 0.1;
+        if (elem === 'ice') {
+          br.lit = false;
+          br.cd = 6.5;
+          AudioEngine.sfx('steam');
+          Particles.text(br.x, br.y - 12, 'VAPOR!', Palette.ice, false, true);
+          Particles.burst(br.x, br.y, Palette.bone, 18, 65, 3);
+          Game.zones.push({ type: 'steam', x: br.x, y: br.y, r: 46, life: 4.5, maxLife: 4.5, tick: 0, owner: sourcePlayer });
+        } else {
+          br.lit = false;
+          br.cd = 7.5;
+          AudioEngine.sfx('brazier');
+          Game.addTrauma(0.45);
+          this.stampDecal(br.x, br.y, 'burn');
+          Particles.text(br.x, br.y - 14, 'ERUPÇÃO!', Palette.fire, true, true);
+          Particles.burst(br.x, br.y, Palette.fire, 24, 110, 3);
+          Particles.burst(br.x, br.y, Palette.gold, 12, 85, 2);
+          Game.zones.push({ type: 'puddle', elem: 'fire', x: br.x, y: br.y, r: 42, life: 4.2, maxLife: 4.2, tick: 0, owner: sourcePlayer });
+          for (const e of Game.enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - br.x, e.y - br.y) < 56) {
+              Game.applyDamage(e, 34, 'fire', sourcePlayer);
+            }
+          }
+        }
+      },
+
+      hitPuddle(pud, elem, sourcePlayer) {
+        if (elem === 'lightning') {
+          pud.state = 'shock';
+          pud.timer = 4.4;
+          pud.tick = 0;
+          pud.owner = sourcePlayer;
+          AudioEngine.sfx('shock');
+          Particles.text(pud.x, pud.y - 10, 'ELETRIFICADA!', Palette.volt, false, true);
+          Particles.burst(pud.x, pud.y, Palette.volt, 14, 70, 2);
+        } else if (elem === 'ice') {
+          pud.state = 'frozen';
+          pud.timer = 5.5;
+          pud.owner = sourcePlayer;
+          AudioEngine.sfx('ice');
+          Particles.text(pud.x, pud.y - 10, 'CONGELADA!', Palette.ice, false, true);
+          Particles.burst(pud.x, pud.y, Palette.ice, 12, 55, 2);
+        } else if (elem === 'fire') {
+          pud.state = 'normal';
+          pud.timer = 0;
+          AudioEngine.sfx('steam');
+          Particles.text(pud.x, pud.y - 10, 'VAPOR QUENTE!', Palette.bone, false, true);
+          Particles.burst(pud.x, pud.y, Palette.bone, 16, 65, 3);
+          Game.zones.push({ type: 'steam', x: pud.x, y: pud.y, r: 42, life: 4.5, maxLife: 4.5, tick: 0, owner: sourcePlayer });
+        }
+      },
+
+      updateInteractive(dt) {
+        for (const pil of this.pillars) if (pil.hitFlash > 0) pil.hitFlash -= dt;
+
+        for (const br of this.braziers) {
+          if (br.hitFlash > 0) br.hitFlash -= dt;
+          if (!br.lit && br.cd > 0) {
+            br.cd -= dt;
+            if (br.cd <= 0) {
+              br.lit = true;
+              Particles.burst(br.x, br.y, Palette.fire, 6, 35, 2);
+            }
+          }
+        }
+
+        for (const pud of this.puddles) {
+          if (pud.timer > 0) {
+            pud.timer -= dt;
+            if (pud.state === 'shock') {
+              pud.tick -= dt;
+              if (pud.tick <= 0) {
+                pud.tick = 0.45;
+                for (const e of Game.enemies) {
+                  if (e.hp > 0 && Math.hypot((e.x - pud.x) / pud.rx, (e.y - pud.y) / pud.ry) <= 1.3) {
+                    Game.applyDamage(e, 11, 'lightning', pud.owner);
+                    Particles.bolt(pud.x + (Math.random() - 0.5) * 20, pud.y, e.x, e.y, Palette.volt, true);
+                  }
+                }
+              }
+            } else if (pud.state === 'frozen') {
+              for (const e of Game.enemies) {
+                if (e.hp > 0 && Math.hypot((e.x - pud.x) / pud.rx, (e.y - pud.y) / pud.ry) <= 1.15) {
+                  e.slowTimer = Math.max(e.slowTimer, 0.45);
+                }
+              }
+            }
+            if (pud.timer <= 0) pud.state = 'normal';
+          }
+        }
+
+        if (Game.state === 'playing') {
+          this.hazardTimer -= dt;
+          if (this.hazardTimer <= 0) {
+            this.hazardTimer = this.biomeIdx === 1 ? 3.8 : (this.biomeIdx === 2 ? 3.4 : 4.4);
+            this.spawnBiomeHazard();
+          }
+          for (let i = this.hazards.length - 1; i >= 0; i--) {
+            const h = this.hazards[i];
+            h.life -= dt;
+            if (!h.triggered && h.life <= h.activeDur) {
+              h.triggered = true;
+              this.triggerHazard(h);
+            }
+            if (h.life <= 0) this.hazards.splice(i, 1);
+          }
+        }
+      },
+
+      spawnBiomeHazard() {
+        const alivePlayers = Game.players.filter(p => !p.dead);
+        const tgt = alivePlayers[Math.floor(Math.random() * alivePlayers.length)];
+        const x = tgt ? Math.max(Config.WALL + 32, Math.min(Config.ARENA_W - Config.WALL - 32, tgt.x + (Math.random() - 0.5) * 90)) : Config.ARENA_W / 2;
+        const y = tgt ? Math.max(Config.WALL + 32, Math.min(Config.ARENA_H - Config.WALL - 32, tgt.y + (Math.random() - 0.5) * 70)) : Config.ARENA_H / 2;
+
+        if (this.biomeIdx === 0) {
+          this.hazards.push({ type: 'spikes', x, y, r: 22, life: 1.55, maxLife: 1.55, activeDur: 0.45, triggered: false });
+        } else if (this.biomeIdx === 1) {
+          this.hazards.push({ type: 'geyser', x, y, r: 30, life: 1.65, maxLife: 1.65, activeDur: 0.4, triggered: false });
+        } else {
+          const aimPud = Math.random() < 0.45 ? this.puddles[Math.floor(Math.random() * this.puddles.length)] : null;
+          this.hazards.push({
+            type: 'abyss_bolt',
+            x: aimPud ? aimPud.x : x,
+            y: aimPud ? aimPud.y : y,
+            r: 28, life: 1.4, maxLife: 1.4, activeDur: 0.3, triggered: false
+          });
+        }
+      },
+
+      triggerHazard(h) {
+        if (h.type === 'spikes') {
+          AudioEngine.sfx('pillar_hit');
+          Particles.burst(h.x, h.y, Palette.slateLight, 10, 60, 2);
+          for (const p of Game.players) if (!p.downed && !p.dead && p.invuln <= 0 && Math.hypot(p.x - h.x, p.y - h.y) < h.r) Game.damagePlayer(p, 15);
+          for (const e of Game.enemies) if (e.hp > 0 && Math.hypot(e.x - h.x, e.y - h.y) < h.r) Game.applyDamage(e, 22, null, null);
+        } else if (h.type === 'geyser') {
+          AudioEngine.sfx('geyser');
+          Game.addTrauma(0.38);
+          this.stampDecal(h.x, h.y, 'burn');
+          Particles.burst(h.x, h.y, Palette.fire, 22, 95, 3);
+          Particles.burst(h.x, h.y, Palette.gold, 10, 75, 2);
+          for (const p of Game.players) if (!p.downed && !p.dead && p.invuln <= 0 && Math.hypot(p.x - h.x, p.y - h.y) < h.r) Game.damagePlayer(p, 18);
+          for (const e of Game.enemies) if (e.hp > 0 && Math.hypot(e.x - h.x, e.y - h.y) < h.r) Game.applyDamage(e, 30, 'fire', null);
+          for (const br of this.braziers) if (Math.hypot(br.x - h.x, br.y - h.y) < 58) this.hitBrazier(br, 'fire', null);
+        } else if (h.type === 'abyss_bolt') {
+          AudioEngine.sfx('shock');
+          Game.addTrauma(0.35);
+          Particles.bolt(h.x, h.y - 120, h.x, h.y, Palette.ice, true);
+          Particles.bolt(h.x + 3, h.y - 120, h.x, h.y, Palette.volt, true);
+          Particles.burst(h.x, h.y, Palette.ice, 16, 85, 2);
+          for (const p of Game.players) if (!p.downed && !p.dead && p.invuln <= 0 && Math.hypot(p.x - h.x, p.y - h.y) < h.r) Game.damagePlayer(p, 16);
+          for (const e of Game.enemies) if (e.hp > 0 && Math.hypot(e.x - h.x, e.y - h.y) < h.r) Game.applyDamage(e, 28, 'lightning', null);
+          for (const pud of this.puddles) {
+            if (Math.hypot((h.x - pud.x) / pud.rx, (h.y - pud.y) / pud.ry) <= 1.35) {
+              this.hitPuddle(pud, 'lightning', Game.players[0]);
+            }
+          }
+        }
+      },
+
+      // Returns { hitWall: bool, hitPillar: pillarObj | null }
+      clampEntity(e, r = 7) {
+        let hitWall = false;
+        let hitPillar = null;
+        if (e.x < Config.WALL + r) { e.x = Config.WALL + r; hitWall = true; }
+        if (e.x > Config.ARENA_W - Config.WALL - r) { e.x = Config.ARENA_W - Config.WALL - r; hitWall = true; }
+        if (e.y < Config.WALL + r) { e.y = Config.WALL + r; hitWall = true; }
+        if (e.y > Config.ARENA_H - Config.WALL - r) { e.y = Config.ARENA_H - Config.WALL - r; hitWall = true; }
+
+        for (const pil of this.pillars) {
+          if (!pil.alive) continue;
+          const dx = e.x - pil.x, dy = e.y - pil.y;
+          const dist = Math.hypot(dx, dy);
+          const minD = pil.r + r;
+          if (dist < minD && dist > 0.001) {
+            e.x = pil.x + (dx / dist) * minD;
+            e.y = pil.y + (dy / dist) * minD;
+            hitWall = true;
+            hitPillar = pil;
+          }
+        }
+        return { hitWall, hitPillar };
+      }
+    };
+
+    /* =========================================================================
+       8. ENTITIES (FACTORIES, STEAM CHECK & SPIRIT ALLY AI)
+       ========================================================================= */
+    const Entities = {
+      createPlayer(id, x, y, elem, isAI = false) {
+        return {
+          id, x, y, vx: 0, vy: 0, r: 6,
+          hp: 100, maxHp: 100,
+          elem, isAI, facing: 1, aimAng: 0,
+          atkCd: 0, skillCd: 0, dashCd: 0, dashTime: 0, invuln: 0,
+          actionTimer: 0, hitFlash: 0, squash: 1,
+          downed: false, dead: false,
+          bleedTimer: Config.BLEED_TIME, maxBleed: Config.BLEED_TIME,
+          reviveProgress: 0, revivingSoundCd: 0, beingRevived: false,
+          relics: {}, animT: 0, ghosts: []
+        };
+      },
+
+      createEnemy(type, x, y, wave) {
+        const scale = 1 + (wave - 1) * 0.14;
+        const defs = {
+          stalker:  { hp: 36 * scale, spd: 62, r: 6, dmg: 12, sprite: 'stalker' },
+          arcanist: { hp: 44 * scale, spd: 38, r: 6, dmg: 14, sprite: 'arcanist' },
+          colossus: { hp: 98 * scale, spd: 32, r: 9, dmg: 22, sprite: 'colossus' },
+          summoner: { hp: 58 * scale, spd: 35, r: 7, dmg: 12, sprite: 'summoner' }
+        };
+        const d = defs[type];
+        return {
+          type, isBoss: false, x, y, vx: 0, vy: 0,
+          hp: d.hp, maxHp: d.hp, spd: d.spd, r: d.r, dmg: d.dmg, sprite: d.sprite,
+          facing: 1, hitFlash: 0, animT: Math.random() * 5,
+          aiTimer: 0.8 + Math.random(), aiState: 'move', chargeAng: 0,
+          status: null, // { type, timer, maxTimer, sourceId }
+          vulnTimer: 0, slowTimer: 0, stunTimer: 0,
+          slamTimer: 0, slamSource: null, inSteam: false
+        };
+      },
+
+      createBoss(wave) {
+        const b = Biomes[World.biomeIdx];
+        const hp = 540 + (wave - 5) * 100;
+        return {
+          type: 'boss', isBoss: true, biomeType: World.biomeIdx,
+          x: Config.ARENA_W / 2, y: Config.WALL + 44, vx: 0, vy: 0,
+          hp, maxHp: hp, spd: 36, r: 14, dmg: 24, sprite: b.bossSprite,
+          facing: 1, hitFlash: 0, animT: 0,
+          aiTimer: 1.4, aiState: 'idle', phase: 1, chargeAng: 0,
+          status: null,
+          vulnTimer: 0, slowTimer: 0, stunTimer: 0,
+          slamTimer: 0, slamSource: null, inSteam: false
+        };
+      },
+
+      isInsideSteam(e) {
+        for (const z of Game.zones) {
+          if (z.type === 'steam' && Math.hypot(e.x - z.x, e.y - z.y) < z.r) return true;
+        }
+        return false;
+      },
+
+      updateAllyAI(p) {
+        const leader = Game.players[0];
+        // Priority 1: Revive downed leader!
+        if (leader && leader !== p && leader.downed && !leader.dead) {
+          const d = Math.hypot(leader.x - p.x, leader.y - p.y);
+          if (d > 10) {
+            const a = Math.atan2(leader.y - p.y, leader.x - p.x);
+            return { mx: Math.cos(a), my: Math.sin(a), atk: false, skill: false, dash: d > 70, elem: false, useMouseAim: false };
+          }
+          return { mx: 0, my: 0, atk: false, skill: false, dash: false, elem: false, useMouseAim: false };
+        }
+
+        let target = null, bestD = 9999;
+        for (const e of Game.enemies) {
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d < bestD) { bestD = d; target = e; }
+        }
+        let mx = 0, my = 0;
+        if (target) {
+          const ang = Math.atan2(target.y - p.y, target.x - p.x);
+          p.aimAng = ang;
+          if (bestD > 85) { mx = Math.cos(ang); my = Math.sin(ang); }
+          else if (bestD < 46) { mx = -Math.cos(ang); my = -Math.sin(ang); }
+          else { mx = -Math.sin(ang) * 0.6; my = Math.cos(ang) * 0.6; }
+
+          if (Game.state === 'playing' && leader && !leader.isAI) {
+            p.elem = leader.elem === 'fire' ? 'ice' : (leader.elem === 'ice' ? 'lightning' : 'fire');
+          }
+          if (p.atkCd <= 0 && bestD < 175) Game.firePlayerAttack(p, ang);
+          if (p.skillCd <= 0 && bestD < 52) Game.firePlayerSkill(p);
+        } else if (leader && leader !== p) {
+          const d = Math.hypot(leader.x - p.x, leader.y - p.y);
+          if (d > 42) {
+            const a = Math.atan2(leader.y - p.y, leader.x - p.x);
+            mx = Math.cos(a); my = Math.sin(a);
+          }
+        }
+        return { mx, my, atk: false, skill: false, dash: false, elem: false, useMouseAim: false };
+      }
+    };
+
+    /* =========================================================================
+       9. GAME SIMULATION (FIXED 60HZ TIMESTEP + PACOTE 1 + PACOTE 2)
+       ========================================================================= */
+    const Game = {
+      state: 'menu',
+      mode: 'solo',
+      useAllyAI: true,
+      time: 0,
+      hitStop: 0,
+      trauma: 0,
+      camX: 128,
+      camY: 92,
+
+      wave: 1,
+      waveTimer: 0,
+      enemiesToSpawn: 0,
+      spawnCooldown: 0,
+      score: 0,
+      souls: 0,
+      kills: 0,
+      reactionsCount: 0,
+      coopCombosCount: 0,
+      revivesCount: 0,
+      combo: 0,
+      comboTimer: 0,
+
+      players: [],
+      enemies: [],
+      projectiles: [],
+      zones: [],
+      pickups: [],
+      interactables: [],
+
+      isCoopMode() {
+        return this.mode === 'coop' || this.mode === 'online_host' || this.mode === 'online_client';
+      },
+
+      resetMatch() {
+        this.time = 0; this.hitStop = 0; this.trauma = 0;
+        this.wave = 1; this.waveTimer = 0;
+        this.enemiesToSpawn = 0; this.spawnCooldown = 0;
+        this.score = 0; this.souls = 0; this.kills = 0;
+        this.reactionsCount = 0; this.coopCombosCount = 0; this.revivesCount = 0;
+        this.combo = 0; this.comboTimer = 0;
+        this.players = []; this.enemies = []; this.projectiles = [];
+        this.zones = []; this.pickups = []; this.interactables = [];
+        NetAdapter.eventQueue.length = 0;
+        NetAdapter.remoteInput.elem = false;
+        Particles.clear();
+        World.buildBiome(0, false);
+      },
+
+      start(mode) {
+        AudioEngine.init();
+        this.resetMatch();
+        this.mode = mode;
+        this.state = 'playing';
+
+        const cx = Config.ARENA_W / 2, cy = Config.ARENA_H / 2;
+        this.players.push(Entities.createPlayer(1, cx - 24, cy, 'fire', false));
+
+        if (mode === 'coop' || mode === 'online_host' || mode === 'online_client') {
+          this.players.push(Entities.createPlayer(2, cx + 24, cy, 'ice', false));
+        } else if (mode === 'solo' && this.useAllyAI) {
+          this.players.push(Entities.createPlayer(2, cx + 24, cy, 'ice', true));
+        }
+
+        UI.enterGameplay(mode, this.players.length > 1, this.useAllyAI && mode === 'solo');
+        AudioEngine.setMode('combat');
+        this.startWave(1);
+      },
+
+      startDemoBackground() {
+        this.resetMatch();
+        this.state = 'menu';
+        const cx = Config.ARENA_W / 2, cy = Config.ARENA_H / 2;
+        this.players.push(Entities.createPlayer(1, cx - 30, cy, 'fire', true));
+        this.players.push(Entities.createPlayer(2, cx + 30, cy, 'ice', true));
+        for (let i = 0; i < 4; i++) this.spawnEnemy('stalker');
+      },
+
+      startWave(n) {
+        this.wave = n;
+        const targetBiome = Math.floor((n - 1) / 5) % Biomes.length;
+        if (targetBiome !== World.biomeIdx && n > 1) {
+          World.buildBiome(targetBiome, true);
+          this.zones = [];
+          this.projectiles = [];
+          this.players.forEach((p, idx) => {
+            p.x = Config.ARENA_W / 2 + (idx === 0 ? -26 : 26);
+            p.y = Config.ARENA_H / 2;
+            p.downed = false; p.dead = false;
+            p.bleedTimer = Config.BLEED_TIME; p.reviveProgress = 0;
+            p.hp = Math.max(p.hp, Math.round(p.maxHp * 0.6));
+          });
+        } else if (n > 1) {
+          // Revive any fallen ally on new wave with 50% HP
+          this.players.forEach(p => {
+            if (p.downed || p.dead) {
+              p.downed = false; p.dead = false;
+              p.bleedTimer = Config.BLEED_TIME; p.reviveProgress = 0;
+              p.hp = Math.round(p.maxHp * 0.5);
+              p.invuln = 1.5;
+            }
+          });
+        }
+
+        const isBossWave = (n % 5 === 0);
+        this.enemiesToSpawn = isBossWave ? 3 : 4 + n * 2;
+        this.spawnCooldown = 0.6;
+
+        if (isBossWave) {
+          this.enemies.push(Entities.createBoss(this.wave));
+          AudioEngine.setMode('boss');
+          AudioEngine.sfx('boss');
+          const b = Biomes[World.biomeIdx];
+          Particles.text(Config.ARENA_W / 2, Config.ARENA_H / 2 - 40, `${b.bossName}!`, Palette.gold, true, true);
+        } else {
+          AudioEngine.setMode('combat');
+        }
+
+        if (n >= 2 && n % 2 === 0 && this.interactables.length < 2) {
+          this.interactables.push({
+            type: n % 4 === 0 ? 'altar' : 'chest',
+            x: Config.ARENA_W / 2 + (Math.random() - 0.5) * 160,
+            y: Config.ARENA_H / 2 + (Math.random() - 0.5) * 90,
+            used: false
+          });
+        }
+      },
+
+      spawnEnemy(forceType = null) {
+        const edge = Math.floor(Math.random() * 4);
+        let x, y;
+        if (edge === 0) { x = Config.WALL + 14; y = Config.WALL + 20 + Math.random() * (Config.ARENA_H - 90); }
+        else if (edge === 1) { x = Config.ARENA_W - Config.WALL - 14; y = Config.WALL + 20 + Math.random() * (Config.ARENA_H - 90); }
+        else if (edge === 2) { y = Config.WALL + 14; x = Config.WALL + 20 + Math.random() * (Config.ARENA_W - 90); }
+        else { y = Config.ARENA_H - Config.WALL - 14; x = Config.WALL + 20 + Math.random() * (Config.ARENA_W - 90); }
+
+        let type = forceType;
+        if (!type) {
+          const r = Math.random();
+          if (this.wave >= 3 && r < 0.18) type = 'summoner';
+          else if (this.wave >= 2 && r < 0.4) type = 'colossus';
+          else if (r < 0.68) type = 'arcanist';
+          else type = 'stalker';
+        }
+        this.enemies.push(Entities.createEnemy(type, x, y, this.wave));
+      },
+
+      addTrauma(amount) { this.trauma = Math.min(1, this.trauma + amount); },
+
+      applyDamage(target, amount, elem, sourcePlayer, kbX = 0, kbY = 0) {
+        if (!target || target.hp <= 0) return;
+
+        // Vulnerability bonus (+25% damage taken from Superconductor)
+        let finalDmg = target.vulnTimer > 0 ? amount * 1.25 : amount;
+
+        if (elem && target.status && target.status.type !== elem) {
+          const prevStatus = target.status;
+          const pair = [prevStatus.type, elem].sort().join('+');
+          target.status = null;
+
+          // Detect COMBO COOP! (Coop Local or Online P2P, triggered by different player)
+          const isCoopCombo = Boolean(
+            this.isCoopMode() &&
+            sourcePlayer &&
+            prevStatus.sourceId &&
+            sourcePlayer.id !== prevStatus.sourceId
+          );
+          this.triggerReaction(pair, target, sourcePlayer, isCoopCombo);
+          finalDmg *= isCoopCombo ? 1.55 : 1.25;
+        } else if (elem) {
+          const dur = 5.0;
+          target.status = {
+            type: elem,
+            timer: dur,
+            maxTimer: dur,
+            sourceId: sourcePlayer ? sourcePlayer.id : 0
+          };
+          if (elem === 'ice') target.slowTimer = Math.max(target.slowTimer, 2.8);
+        }
+
+        target.hp -= finalDmg;
+        target.hitFlash = 0.08;
+        const kbResist = target.isBoss ? 0.16 : (target.type === 'colossus' ? 0.35 : 1);
+        target.vx += kbX * kbResist;
+        target.vy += kbY * kbResist;
+
+        AudioEngine.sfx('hit');
+        Particles.text(target.x, target.y - 10, Math.round(finalDmg).toString(), elem ? Elements[elem].color : Palette.bone);
+        Particles.burst(target.x, target.y, elem ? Elements[elem].color : Palette.bone, 5, 55, 2);
+
+        if (target.hp <= 0) this.onEnemyDeath(target, sourcePlayer);
+      },
+
+      triggerReaction(pair, target, sourcePlayer, isCoopCombo = false) {
+        this.reactionsCount++;
+        const relicMult = (sourcePlayer && sourcePlayer.relics.meteor) ? 1.55 : 1.0;
+        const coopDmgMult = isCoopCombo ? 1.5 : 1.0;
+        const totalMult = relicMult * coopDmgMult;
+        const areaMult = ((sourcePlayer && sourcePlayer.relics.meteor) ? 1.25 : 1.0) * (isCoopCombo ? 1.25 : 1.0);
+
+        this.hitStop = isCoopCombo ? 0.055 : 0.042;
+        this.addTrauma(isCoopCombo ? 0.72 : 0.55);
+        if (navigator.vibrate) navigator.vibrate(isCoopCombo ? [25, 20, 35] : 28);
+
+        if (isCoopCombo) {
+          this.coopCombosCount++;
+          this.score += 120;
+          AudioEngine.sfx('coop_combo');
+          NetAdapter.queueEvent({ t: 'sfx', n: 'coop_combo' });
+          Particles.text(target.x, target.y - 30, 'COMBO COOP!', Palette.gold, true, true);
+          Particles.pulse(target.x, target.y, Palette.gold, Math.round(74 * areaMult), true);
+          Particles.burst(target.x, target.y, Palette.gold, 22, 115, 2.5);
+          Save.unlock('coop_combo', 'Sintonia Elemental (Combo Coop)');
+        }
+
+        if (pair === 'fire+ice') {
+          // CHOQUE TÉRMICO: Burst + Persistent Steam Cloud (4.5s, -45% speed, impaired aim, DoT)
+          AudioEngine.sfx('react_thermal');
+          NetAdapter.queueEvent({ t: 'sfx', n: 'react_thermal' });
+          const r = 46 * areaMult;
+          Particles.text(target.x, target.y - 18, 'CHOQUE TÉRMICO!', Palette.ice, true, true);
+          Particles.burst(target.x, target.y, Palette.ice, 16, 95, 3);
+          Particles.burst(target.x, target.y, Palette.fire, 14, 85, 2);
+          Particles.burst(target.x, target.y, Palette.bone, 14, 65, 3);
+          World.stampDecal(target.x, target.y, 'frost');
+
+          this.zones.push({
+            type: 'steam', x: target.x, y: target.y, r: 48 * areaMult,
+            life: 4.5, maxLife: 4.5, tick: 0, owner: sourcePlayer
+          });
+
+          for (const e of this.enemies) {
+            if (e !== target && e.hp > 0 && Math.hypot(e.x - target.x, e.y - target.y) < r) {
+              e.hp -= 36 * totalMult; e.hitFlash = 0.1;
+              if (e.hp <= 0) this.onEnemyDeath(e, sourcePlayer);
+            }
+          }
+          target.hp -= 44 * totalMult;
+
+        } else if (pair === 'ice+lightning') {
+          // SUPERCONDUTOR: Ice shatter + Chain Lightning (up to 4 enemies + puddles!) + Vulnerability (+25% dmg, 4s)
+          AudioEngine.sfx('react_superconductor');
+          NetAdapter.queueEvent({ t: 'sfx', n: 'react_superconductor' });
+          const jumpRange = 104 * areaMult;
+          Particles.text(target.x, target.y - 18, 'SUPERCONDUTOR!', Palette.volt, true, true);
+          Particles.burst(target.x, target.y, Palette.ice, 18, 105, 2.5);
+          Particles.burst(target.x, target.y, Palette.volt, 14, 95, 2);
+          World.stampDecal(target.x, target.y, 'scorch');
+
+          target.vulnTimer = 4.0;
+          target.stunTimer = target.isBoss ? 0.35 : 1.1;
+          target.hp -= 32 * totalMult;
+
+          // Chain to conductive puddles in range!
+          for (const pud of World.puddles) {
+            if (Math.hypot(pud.x - target.x, pud.y - target.y) < jumpRange) {
+              Particles.bolt(target.x, target.y, pud.x, pud.y, Palette.ice, true);
+              World.hitPuddle(pud, 'lightning', sourcePlayer);
+            }
+          }
+
+          // Chain Lightning to up to 4 nearby enemies
+          let jumps = 0;
+          let prev = target;
+          const hitSet = new Set([target]);
+          while (jumps < 4) {
+            let bestNext = null, bestDist = jumpRange;
+            for (const e of this.enemies) {
+              if (!hitSet.has(e) && e.hp > 0) {
+                const d = Math.hypot(e.x - prev.x, e.y - prev.y);
+                if (d < bestDist) { bestDist = d; bestNext = e; }
+              }
+            }
+            if (!bestNext) break;
+            hitSet.add(bestNext);
+            Particles.bolt(prev.x, prev.y, bestNext.x, bestNext.y, Palette.ice, true);
+            Particles.bolt(prev.x, prev.y, bestNext.x, bestNext.y, Palette.volt, true);
+            bestNext.hp -= 34 * totalMult;
+            bestNext.vulnTimer = 4.0;
+            bestNext.stunTimer = bestNext.isBoss ? 0.25 : 0.9;
+            bestNext.hitFlash = 0.11;
+            if (bestNext.hp <= 0) this.onEnemyDeath(bestNext, sourcePlayer);
+            prev = bestNext;
+            jumps++;
+          }
+
+        } else if (pair === 'fire+lightning') {
+          // SOBRECARGA: Heavy knockback launch -> wall/pillar slam bonus damage + pillar destruction!
+          AudioEngine.sfx('react_overload');
+          NetAdapter.queueEvent({ t: 'sfx', n: 'react_overload' });
+          const r = 54 * areaMult;
+          Particles.text(target.x, target.y - 18, 'SOBRECARGA!', Palette.gold, true, true);
+          Particles.pulse(target.x, target.y, Palette.fire, Math.round(r), true);
+          Particles.burst(target.x, target.y, Palette.gold, 24, 130, 3);
+          Particles.burst(target.x, target.y, Palette.fire, 16, 110, 2.5);
+          World.stampDecal(target.x, target.y, 'burn');
+          this.addTrauma(0.75);
+
+          for (const e of this.enemies) {
+            if (e.hp <= 0) continue;
+            const dx = e.x - target.x, dy = e.y - target.y;
+            const d = Math.hypot(dx, dy);
+            if (d < r) {
+              const ang = d < 1 ? (sourcePlayer ? Math.atan2(e.y - sourcePlayer.y, e.x - sourcePlayer.x) : Math.random() * Math.PI * 2) : Math.atan2(dy, dx);
+              const launchForce = e.isBoss ? 90 : 270;
+              e.vx = Math.cos(ang) * launchForce;
+              e.vy = Math.sin(ang) * launchForce;
+              e.slamTimer = 0.65;
+              e.slamSource = sourcePlayer;
+              e.hp -= 46 * totalMult;
+              e.hitFlash = 0.12;
+              if (e.hp <= 0 && e !== target) this.onEnemyDeath(e, sourcePlayer);
+            }
+          }
+        }
+        if (this.reactionsCount === 1) Save.unlock('first_react', 'Alquimista das Cinzas');
+      },
+
+      onEnemyDeath(e, killer) {
+        if (e._dead) return;
+        e._dead = true;
+        this.kills++; this.combo++; this.comboTimer = 3.2;
+        this.score += (e.isBoss ? 800 : 60) + this.combo * 5;
+        World.stampDecal(e.x, e.y, 'ash');
+        Particles.burst(e.x, e.y, e.isBoss ? Palette.gold : Palette.crimson, e.isBoss ? 36 : 12, 85, 3);
+        if (e.isBoss) {
+          this.hitStop = 0.08;
+          this.addTrauma(0.9);
+          Save.unlock(`boss_${World.biomeIdx}`, `Venceu ${Biomes[World.biomeIdx].bossName}`);
+          Particles.text(e.x, e.y - 16, 'CHEFE DERROTADO!', Palette.gold, true, true);
+        }
+        this.pickups.push({ type: 'soul', x: e.x, y: e.y, vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.5) * 40 });
+        if (Math.random() < (e.isBoss ? 1 : 0.14)) {
+          this.pickups.push({ type: 'hp', x: e.x + 6, y: e.y, vx: (Math.random() - 0.5) * 35, vy: -20 });
+        }
+        if (killer && killer.relics.siphon && Math.random() < 0.28) {
+          killer.hp = Math.min(killer.maxHp, killer.hp + 8);
+          Particles.text(killer.x, killer.y - 12, '+8 HP', Palette.mossLight);
+        }
+      },
+
+      firePlayerAttack(p, ang) {
+        const hasTriple = Boolean(p.relics.triple);
+        const bounces = p.relics.ricochet ? 2 : 0;
+        const angles = hasTriple ? [ang - 0.2, ang, ang + 0.2] : [ang];
+        for (const a of angles) {
+          this.projectiles.push({
+            fromPlayer: true, owner: p, elem: p.elem,
+            x: p.x + Math.cos(a) * 8, y: p.y + Math.sin(a) * 8,
+            vx: Math.cos(a) * 195, vy: Math.sin(a) * 195,
+            dmg: hasTriple ? 16 : 21, r: 3.5, life: 1.25, bounces
+          });
+        }
+        p.atkCd = 0.24;
+        p.actionTimer = 0.14;
+        p.squash = 1.22;
+        AudioEngine.sfx(p.elem);
+      },
+
+      firePlayerSkill(p) {
+        const elem = p.elem;
+        p.skillCd = (p.relics.boots ? 0.7 : 1) * 4.2;
+        p.actionTimer = 0.22;
+        this.addTrauma(0.28);
+        AudioEngine.sfx(elem);
+        Particles.pulse(p.x, p.y, Elements[elem].color, 52, true);
+        Particles.burst(p.x, p.y, Elements[elem].color, 20, 90, 3);
+        this.zones.push({ type: 'puddle', elem, x: p.x, y: p.y, r: 38, life: 4.5, maxLife: 4.5, tick: 0, owner: p });
+        for (const e of this.enemies) {
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d < 54) {
+            const a = Math.atan2(e.y - p.y, e.x - p.x);
+            this.applyDamage(e, 26, elem, p, Math.cos(a) * 120, Math.sin(a) * 120);
+          }
+        }
+        for (const br of World.braziers) if (Math.hypot(br.x - p.x, br.y - p.y) < 54) World.hitBrazier(br, elem, p);
+        for (const pud of World.puddles) if (Math.hypot(pud.x - p.x, pud.y - p.y) < 58) World.hitPuddle(pud, elem, p);
+      },
+
+      stepFixed(dt) {
+        this.time += dt;
+        if (this.trauma > 0) this.trauma = Math.max(0, this.trauma - dt * 1.9);
+        if (this.comboTimer > 0) { this.comboTimer -= dt; if (this.comboTimer <= 0) this.combo = 0; }
+        if (this.hitStop > 0) { this.hitStop -= dt; return; }
+
+        if (this.mode === 'online_client' && this.state === 'playing') {
+          NetAdapter.send({ t: 'inp', d: Input.getP1(this.camX, this.camY) });
+          Particles.update(dt);
+          this.updateCamera(dt);
+          return;
+        }
+
+        World.updateInteractive(dt);
+
+        // Players (with Downed crawl, Bleedout timer & 3.0s Revive Circle)
+        for (let i = 0; i < this.players.length; i++) {
+          const p = this.players[i];
+          p.animT += dt;
+          p.squash += (1 - p.squash) * 12 * dt;
+          if (p.hitFlash > 0) p.hitFlash -= dt;
+          if (p.invuln > 0) p.invuln -= dt;
+          if (p.actionTimer > 0) p.actionTimer -= dt;
+          if (p.atkCd > 0) p.atkCd -= dt;
+          if (p.skillCd > 0) p.skillCd -= dt;
+          if (p.dashCd > 0) p.dashCd -= dt;
+          for (let g = p.ghosts.length - 1; g >= 0; g--) { p.ghosts[g].life -= dt; if (p.ghosts[g].life <= 0) p.ghosts.splice(g, 1); }
+
+          if (p.dead) continue;
+
+          let inp;
+          if (p.isAI || this.state === 'menu') inp = Entities.updateAllyAI(p);
+          else if (p.id === 1) inp = Input.getP1(this.camX, this.camY);
+          else if (this.mode === 'online_host') {
+            inp = Object.assign({}, NetAdapter.remoteInput);
+            NetAdapter.remoteInput.elem = false;
+          } else {
+            inp = Input.getP2();
+          }
+
+          if (p.downed) {
+            // Allow very slow crawling while downed
+            p.vx = inp.mx * 18;
+            p.vy = inp.my * 18;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            World.clampEntity(p, 6);
+
+            // Check if a living ally is inside the revive circle
+            const reviver = this.players.find(o => o !== p && !o.downed && !o.dead && Math.hypot(o.x - p.x, o.y - p.y) <= Config.REVIVE_RADIUS);
+            p.beingRevived = Boolean(reviver);
+
+            if (reviver) {
+              // Pause bleedTimer and advance reviveProgress toward 3.0s
+              p.reviveProgress += dt;
+              p.revivingSoundCd -= dt;
+              if (p.revivingSoundCd <= 0) {
+                p.revivingSoundCd = 0.42;
+                AudioEngine.sfx('revive_tick', p.reviveProgress / Config.REVIVE_TIME);
+              }
+              // Golden particle beam connecting reviver -> downed ally
+              if (Math.random() < 0.65) {
+                const t = Math.random();
+                const bx = reviver.x + (p.x - reviver.x) * t + (Math.random() - 0.5) * 4;
+                const by = reviver.y + (p.y - reviver.y) * t + (Math.random() - 0.5) * 4;
+                Particles.spawn(bx, by, (p.x - reviver.x) * 0.5, (p.y - reviver.y) * 0.5 - 10, Palette.gold, 2, 0.25, 0);
+              }
+
+              if (p.reviveProgress >= Config.REVIVE_TIME) {
+                p.downed = false;
+                p.beingRevived = false;
+                p.hp = Math.round(p.maxHp * 0.5);
+                p.invuln = 2.0;
+                p.bleedTimer = Config.BLEED_TIME;
+                p.reviveProgress = 0;
+                this.revivesCount++;
+
+                // Protective shockwave pushing enemies away
+                AudioEngine.sfx('revive_done');
+                NetAdapter.queueEvent({ t: 'sfx', n: 'revive_done' });
+                this.addTrauma(0.5);
+                Particles.pulse(p.x, p.y, Palette.gold, 72, true);
+                Particles.burst(p.x, p.y, Palette.gold, 26, 115, 3);
+                Particles.text(p.x, p.y - 18, 'REVIVIDO!', Palette.gold, true, true);
+                Save.unlock('medic', 'Guardião do Companheiro');
+
+                for (const e of this.enemies) {
+                  const dx = e.x - p.x, dy = e.y - p.y;
+                  const d = Math.hypot(dx, dy);
+                  if (d < 78 && d > 0.01) {
+                    const ang = Math.atan2(dy, dx);
+                    e.vx += Math.cos(ang) * 220;
+                    e.vy += Math.sin(ang) * 220;
+                    e.stunTimer = Math.max(e.stunTimer, 0.7);
+                  }
+                }
+              }
+            } else {
+              p.reviveProgress = Math.max(0, p.reviveProgress - dt * 0.6);
+              p.bleedTimer -= dt;
+              if (p.bleedTimer <= 0) {
+                p.dead = true;
+                p.downed = false;
+                Particles.text(p.x, p.y - 16, 'TOMBOU!', Palette.crimson, true, true);
+                this.checkAllFallen();
+              }
+            }
+            continue;
+          }
+
+          if (inp.elem) {
+            p.elem = ELEM_ORDER[(ELEM_ORDER.indexOf(p.elem) + 1) % 3];
+            Particles.text(p.x, p.y - 14, Elements[p.elem].name, Elements[p.elem].color, false, true);
+            AudioEngine.sfx('click');
+          }
+
+          const spd = p.relics.boots ? 105 : 86;
+          if (p.dashTime > 0) {
+            p.dashTime -= dt;
+            if (Math.random() < 0.7) p.ghosts.push({ x: p.x, y: p.y, facing: p.facing, life: 0.16 });
+            for (const br of World.braziers) {
+              if (br.lit && Math.hypot(br.x - p.x, br.y - p.y) < 16) World.hitBrazier(br, p.elem, p);
+            }
+          } else {
+            p.vx = inp.mx * spd; p.vy = inp.my * spd;
+            if (inp.dash && p.dashCd <= 0 && (Math.abs(inp.mx) > 0.1 || Math.abs(inp.my) > 0.1)) {
+              p.dashTime = 0.16; p.invuln = 0.24;
+              p.dashCd = p.relics.boots ? 0.65 : 0.95;
+              p.vx = inp.mx * 245; p.vy = inp.my * 245; p.squash = 0.72;
+              AudioEngine.sfx('dash');
+              if (p.relics.frostDash) {
+                Particles.burst(p.x, p.y, Palette.ice, 14, 70, 2);
+                for (const e of this.enemies) if (Math.hypot(e.x - p.x, e.y - p.y) < 42) this.applyDamage(e, 18, 'ice', p);
+                for (const pud of World.puddles) if (Math.hypot(pud.x - p.x, pud.y - p.y) < 42) World.hitPuddle(pud, 'ice', p);
+              }
+            }
+          }
+
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          World.clampEntity(p, 6);
+
+          if (inp.useMouseAim) p.aimAng = Math.atan2(inp.aimY - p.y, inp.aimX - p.x);
+          else if (Math.abs(inp.mx) > 0.1 || Math.abs(inp.my) > 0.1) p.aimAng = Math.atan2(inp.my, inp.mx);
+          p.facing = Math.cos(p.aimAng) >= 0 ? 1 : -1;
+
+          if (inp.atk && p.atkCd <= 0) this.firePlayerAttack(p, p.aimAng);
+          if (inp.skill && p.skillCd <= 0) this.firePlayerSkill(p);
+
+          if (p.relics.orbit) {
+            for (let b = 0; b < 2; b++) {
+              const oa = this.time * 4.5 + b * Math.PI;
+              const ox = p.x + Math.cos(oa) * 22, oy = p.y + Math.sin(oa) * 22;
+              for (const e of this.enemies) {
+                if (e.hp > 0 && Math.hypot(e.x - ox, e.y - oy) < e.r + 5 && Math.random() < 0.18) this.applyDamage(e, 6, 'fire', p);
+              }
+            }
+          }
+        }
+
+        // Interactables
+        if (this.state === 'playing') {
+          for (const it of this.interactables) {
+            if (it.used) continue;
+            for (const p of this.players) {
+              if (!p.downed && !p.dead && !p.isAI && Math.hypot(p.x - it.x, p.y - it.y) < 16) {
+                it.used = true;
+                if (it.type === 'altar') {
+                  p.hp = Math.max(10, p.hp - Math.round(p.maxHp * 0.25));
+                  Particles.text(it.x, it.y - 12, 'PACTO DE SANGUE!', Palette.crimson, true, true);
+                  this.openRelicChoice('PACTO DO ALTAR DE SANGUE');
+                } else {
+                  Particles.text(it.x, it.y - 12, 'BAÚ ABERTO!', Palette.gold, true, true);
+                  this.openRelicChoice('TESOURO DA RUÍNA');
+                }
+              }
+            }
+          }
+          this.interactables = this.interactables.filter(it => !it.used);
+        }
+
+        // Wave Spawning
+        if (this.state === 'playing') {
+          if (this.enemiesToSpawn > 0) {
+            this.spawnCooldown -= dt;
+            if (this.spawnCooldown <= 0) {
+              this.spawnEnemy();
+              this.enemiesToSpawn--;
+              this.spawnCooldown = Math.max(0.35, 1.15 - this.wave * 0.05);
+            }
+          } else if (this.enemies.length === 0) {
+            this.waveTimer += dt;
+            if (this.waveTimer > 0.7) {
+              this.waveTimer = 0;
+              const nextWave = this.wave + 1;
+              this.openRelicChoice(`ONDA ${this.wave} COMPLETA!`, () => this.startWave(nextWave));
+            }
+          }
+        } else if (this.state === 'menu' && this.enemies.length < 4) {
+          this.spawnEnemy();
+        }
+
+        // Enemies (Status particles, Steam penalty, Overload Wall/Pillar Slam)
+        for (let i = this.enemies.length - 1; i >= 0; i--) {
+          const e = this.enemies[i];
+          if (e.hp <= 0) { this.enemies.splice(i, 1); continue; }
+          e.animT += dt;
+          if (e.hitFlash > 0) e.hitFlash -= dt;
+          if (e.vulnTimer > 0) e.vulnTimer -= dt;
+          if (e.slowTimer > 0) e.slowTimer -= dt;
+          if (e.slamTimer > 0) e.slamTimer -= dt;
+
+          // Update elemental status + spawn visual status particles
+          if (e.status) {
+            e.status.timer -= dt;
+            if (Math.random() < 0.25) {
+              const col = Elements[e.status.type].color;
+              Particles.spawn(e.x + (Math.random() - 0.5) * 10, e.y - 3, (Math.random() - 0.5) * 12, -16 - Math.random() * 14, col, 1.5, 0.3, 0);
+            }
+            if (e.status.timer <= 0) e.status = null;
+          }
+
+          e.inSteam = Entities.isInsideSteam(e);
+
+          if (e.stunTimer > 0) {
+            e.stunTimer -= dt; e.vx *= 0.86; e.vy *= 0.86;
+            e.x += e.vx * dt; e.y += e.vy * dt;
+            this.handleEnemyClampAndSlam(e);
+            continue;
+          }
+
+          let tgt = null, bestD = 9999;
+          for (const p of this.players) {
+            if (p.downed || p.dead) continue;
+            const d = Math.hypot(p.x - e.x, p.y - e.y);
+            if (d < bestD) { bestD = d; tgt = p; }
+          }
+          if (!tgt) continue;
+
+          const ang = Math.atan2(tgt.y - e.y, tgt.x - e.x);
+          e.facing = Math.cos(ang) >= 0 ? 1 : -1;
+          // Combine Ice slow and Steam Cloud -45% slow!
+          let spdMult = 1;
+          if (e.slowTimer > 0) spdMult *= 0.62;
+          if (e.inSteam) spdMult *= 0.55;
+          const aimSpread = e.inSteam ? (Math.random() - 0.5) * 0.84 : 0; // Impaired accuracy in steam!
+          e.aiTimer -= dt;
+
+          let steerX = 0, steerY = 0;
+          for (const pil of World.pillars) {
+            if (!pil.alive) continue;
+            const dx = e.x - pil.x, dy = e.y - pil.y;
+            const d = Math.hypot(dx, dy);
+            if (d < pil.r + e.r + 16 && d > 0.01) {
+              steerX += (dx / d) * 40; steerY += (dy / d) * 40;
+            }
+          }
+
+          // While actively launched by Overload, resist steering slightly so slam connects cleanly
+          if (e.slamTimer > 0.25) {
+            e.vx *= 0.96; e.vy *= 0.96;
+          } else if (e.isBoss) {
+            if (e.hp < e.maxHp * 0.5 && e.phase === 1) {
+              e.phase = 2;
+              Particles.text(e.x, e.y - 22, 'FASE 2: FÚRIA!', Palette.fire, true, true);
+              this.addTrauma(0.6); AudioEngine.sfx('boss');
+            }
+            e.vx += (Math.cos(ang) * e.spd * spdMult + steerX - e.vx) * 4 * dt;
+            e.vy += (Math.sin(ang) * e.spd * spdMult + steerY - e.vy) * 4 * dt;
+            if (e.aiTimer <= 0) {
+              if (e.biomeType === 2 && Math.random() < 0.35) {
+                Particles.burst(e.x, e.y, Palette.volt, 14, 70, 2);
+                e.x = Config.WALL + 60 + Math.random() * (Config.ARENA_W - Config.WALL * 2 - 120);
+                e.y = Config.WALL + 60 + Math.random() * (Config.ARENA_H - Config.WALL * 2 - 120);
+                Particles.burst(e.x, e.y, Palette.ice, 14, 70, 2);
+                e.aiTimer = 1.2;
+              } else if (Math.random() < 0.5) {
+                const count = e.phase === 2 ? 12 : 8;
+                const el = e.biomeType === 2 ? 'lightning' : 'fire';
+                for (let k = 0; k < count; k++) {
+                  const a = (k / count) * Math.PI * 2 + this.time + aimSpread * 0.4;
+                  this.projectiles.push({ fromPlayer: false, elem: el, x: e.x, y: e.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, dmg: 14, r: 4, life: 2.5, bounces: 0 });
+                }
+                e.aiTimer = e.phase === 2 ? 1.15 : 1.6;
+              } else {
+                const ox = e.inSteam ? (Math.random() - 0.5) * 42 : 0;
+                const oy = e.inSteam ? (Math.random() - 0.5) * 42 : 0;
+                this.zones.push({ type: 'telegraph', x: tgt.x + ox, y: tgt.y + oy, r: 34, life: 0.95, maxLife: 0.95, dmg: 22 });
+                e.aiTimer = e.phase === 2 ? 1.0 : 1.5;
+              }
+            }
+          } else if (e.type === 'stalker') {
+            e.vx += (Math.cos(ang) * e.spd * spdMult + steerX - e.vx) * 6 * dt;
+            e.vy += (Math.sin(ang) * e.spd * spdMult + steerY - e.vy) * 6 * dt;
+          } else if (e.type === 'arcanist') {
+            const dir = bestD < 68 ? -1 : (bestD > 115 ? 1 : 0);
+            e.vx += (Math.cos(ang) * e.spd * dir * spdMult + steerX - e.vx) * 5 * dt;
+            e.vy += (Math.sin(ang) * e.spd * dir * spdMult + steerY - e.vy) * 5 * dt;
+            if (e.aiTimer <= 0) {
+              const fa = ang + aimSpread;
+              this.projectiles.push({ fromPlayer: false, elem: 'lightning', x: e.x, y: e.y, vx: Math.cos(fa) * 105, vy: Math.sin(fa) * 105, dmg: e.dmg, r: 3.5, life: 2.2, bounces: 0 });
+              e.aiTimer = 1.9;
+            }
+          } else if (e.type === 'colossus') {
+            if (e.aiState === 'move') {
+              e.vx += (Math.cos(ang) * e.spd * spdMult + steerX - e.vx) * 4 * dt;
+              e.vy += (Math.sin(ang) * e.spd * spdMult + steerY - e.vy) * 4 * dt;
+              if (e.aiTimer <= 0 && bestD < 130) {
+                const ca = ang + aimSpread * 0.5;
+                e.aiState = 'windup'; e.aiTimer = 0.65; e.chargeAng = ca; e.vx = 0; e.vy = 0;
+                this.zones.push({ type: 'lineTelegraph', x: e.x, y: e.y, ang: ca, len: 115, life: 0.65, maxLife: 0.65 });
+              }
+            } else if (e.aiState === 'windup') {
+              if (e.aiTimer <= 0) { e.aiState = 'charge'; e.aiTimer = 0.42; e.vx = Math.cos(e.chargeAng) * 195 * (e.inSteam ? 0.65 : 1); e.vy = Math.sin(e.chargeAng) * 195 * (e.inSteam ? 0.65 : 1); }
+            } else if (e.aiState === 'charge') {
+              if (e.aiTimer <= 0) { e.aiState = 'move'; e.aiTimer = 1.8; }
+            }
+          } else if (e.type === 'summoner') {
+            e.vx += (-Math.sin(ang) * e.spd * spdMult + steerX - e.vx) * 4 * dt;
+            e.vy += (Math.cos(ang) * e.spd * spdMult + steerY - e.vy) * 4 * dt;
+            if (e.aiTimer <= 0 && this.enemies.length < 14) {
+              this.spawnEnemy('stalker');
+              Particles.burst(e.x, e.y, Palette.volt, 10, 50, 2);
+              e.aiTimer = 4.2;
+            }
+          }
+
+          e.x += e.vx * dt; e.y += e.vy * dt;
+          this.handleEnemyClampAndSlam(e);
+
+          for (const p of this.players) {
+            if (!p.downed && !p.dead && p.invuln <= 0 && Math.hypot(p.x - e.x, p.y - e.y) < p.r + e.r - 2) this.damagePlayer(p, e.dmg);
+          }
+        }
+
+        // Projectiles
+        for (let i = this.projectiles.length - 1; i >= 0; i--) {
+          const pr = this.projectiles[i];
+          pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+          pr.life -= dt;
+          let dead = pr.life <= 0;
+
+          if (!dead) {
+            if (pr.x < Config.WALL || pr.x > Config.ARENA_W - Config.WALL) {
+              if (pr.bounces > 0) { pr.vx *= -1; pr.bounces--; pr.x = Math.max(Config.WALL + 1, Math.min(Config.ARENA_W - Config.WALL - 1, pr.x)); }
+              else dead = true;
+            }
+            if (pr.y < Config.WALL || pr.y > Config.ARENA_H - Config.WALL) {
+              if (pr.bounces > 0) { pr.vy *= -1; pr.bounces--; pr.y = Math.max(Config.WALL + 1, Math.min(Config.ARENA_H - Config.WALL - 1, pr.y)); }
+              else dead = true;
+            }
+          }
+
+          if (!dead) {
+            for (const pil of World.pillars) {
+              if (!pil.alive) continue;
+              if (Math.hypot(pr.x - pil.x, pr.y - pil.y) < pil.r + pr.r) {
+                World.damagePillar(pil, pr.dmg, pr.owner);
+                if (pr.bounces > 0) {
+                  const nx = (pr.x - pil.x) / (pil.r + pr.r), ny = (pr.y - pil.y) / (pil.r + pr.r);
+                  const dot = pr.vx * nx + pr.vy * ny;
+                  pr.vx -= 2 * dot * nx; pr.vy -= 2 * dot * ny;
+                  pr.bounces--;
+                } else { dead = true; }
+                break;
+              }
+            }
+          }
+
+          if (!dead && pr.fromPlayer) {
+            for (const br of World.braziers) {
+              if (Math.hypot(pr.x - br.x, pr.y - br.y) < br.r + pr.r) {
+                World.hitBrazier(br, pr.elem, pr.owner);
+                dead = true; break;
+              }
+            }
+          }
+
+          if (!dead && pr.fromPlayer && !pr._puddleHit) {
+            for (const pud of World.puddles) {
+              if (Math.hypot((pr.x - pud.x) / pud.rx, (pr.y - pud.y) / pud.ry) <= 1.0) {
+                pr._puddleHit = true;
+                World.hitPuddle(pud, pr.elem, pr.owner);
+                break;
+              }
+            }
+          }
+
+          if (!dead && pr.fromPlayer) {
+            for (const e of this.enemies) {
+              if (e.hp > 0 && Math.hypot(pr.x - e.x, pr.y - e.y) < e.r + pr.r) {
+                this.applyDamage(e, pr.dmg, pr.elem, pr.owner, pr.vx * 0.45, pr.vy * 0.45);
+                if (pr.owner && pr.owner.relics.chain) {
+                  const other = this.enemies.find(o => o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) < 72);
+                  if (other) { Particles.bolt(e.x, e.y, other.x, other.y, Palette.volt, true); this.applyDamage(other, 10, 'lightning', pr.owner); }
+                }
+                dead = true; break;
+              }
+            }
+          } else if (!dead && !pr.fromPlayer) {
+            for (const p of this.players) {
+              if (!p.downed && !p.dead && p.invuln <= 0 && Math.hypot(pr.x - p.x, pr.y - p.y) < 7 + pr.r) {
+                this.damagePlayer(p, pr.dmg); dead = true; break;
+              }
+            }
+          }
+
+          if (dead) {
+            Particles.burst(pr.x, pr.y, Elements[pr.elem]?.color || Palette.fire, 4, 40, 1.5);
+            this.projectiles.splice(i, 1);
+          }
+        }
+
+        // Zones (Elemental puddles, Persistent Steam Clouds & Telegraphs)
+        for (let i = this.zones.length - 1; i >= 0; i--) {
+          const z = this.zones[i];
+          z.life -= dt;
+          if (z.type === 'puddle' || z.type === 'steam') {
+            z.tick -= dt;
+            if (z.type === 'steam' && Math.random() < 0.35) {
+              const a = Math.random() * Math.PI * 2, d = Math.random() * z.r * 0.8;
+              Particles.spawn(z.x + Math.cos(a) * d, z.y + Math.sin(a) * d, (Math.random() - 0.5) * 10, -14, Palette.bone, 2, 0.4, 0);
+            }
+            if (z.tick <= 0) {
+              z.tick = 0.5;
+              for (const e of this.enemies) {
+                if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) < z.r) {
+                  if (z.type === 'steam') {
+                    this.applyDamage(e, 6, null, z.owner);
+                  } else {
+                    this.applyDamage(e, 7, z.elem, z.owner);
+                  }
+                }
+              }
+            }
+          } else if (z.type === 'telegraph' && z.life <= 0) {
+            Particles.burst(z.x, z.y, Palette.fire, 18, 90, 3);
+            World.stampDecal(z.x, z.y, 'burn');
+            this.addTrauma(0.35); AudioEngine.sfx('react_overload');
+            for (const p of this.players) if (!p.downed && !p.dead && p.invuln <= 0 && Math.hypot(p.x - z.x, p.y - z.y) < z.r) this.damagePlayer(p, z.dmg);
+          }
+          if (z.life <= 0) this.zones.splice(i, 1);
+        }
+
+        // Pickups
+        for (let i = this.pickups.length - 1; i >= 0; i--) {
+          const pk = this.pickups[i];
+          pk.x += pk.vx * dt; pk.y += pk.vy * dt; pk.vx *= 0.9; pk.vy *= 0.9;
+          for (const p of this.players) {
+            if (p.downed || p.dead) continue;
+            const d = Math.hypot(p.x - pk.x, p.y - pk.y);
+            if (d < 46) { pk.x += ((p.x - pk.x) / d) * 110 * dt; pk.y += ((p.y - pk.y) / d) * 110 * dt; }
+            if (d < 10) {
+              if (pk.type === 'soul') { this.souls++; this.score += 15; AudioEngine.sfx('pickup', this.combo); }
+              else { p.hp = Math.min(p.maxHp, p.hp + 20); Particles.text(p.x, p.y - 12, '+20 HP', Palette.mossLight); AudioEngine.sfx('pickup', 4); }
+              this.pickups.splice(i, 1); break;
+            }
+          }
+        }
+
+        Particles.update(dt);
+        this.updateCamera(dt);
+
+        // Online Host broadcasts full snapshot (~22Hz) including Pacote 1 + Pacote 2 states
+        if (this.mode === 'online_host' && this.state === 'playing' && this.time - NetAdapter.lastSnapAt > 0.045) {
+          NetAdapter.lastSnapAt = this.time;
+          const evs = NetAdapter.eventQueue.splice(0, NetAdapter.eventQueue.length);
+          NetAdapter.send({
+            t: 'snap',
+            d: {
+              w: this.wave, b: World.biomeIdx, sc: this.score, so: this.souls, cc: this.coopCombosCount,
+              pl: this.players.map(p => ({
+                id: p.id, x: p.x | 0, y: p.y | 0, hp: p.hp | 0, el: p.elem, f: p.facing,
+                act: p.actionTimer > 0 ? 1 : 0,
+                dn: p.downed ? 1 : 0, dd: p.dead ? 1 : 0,
+                bl: +p.bleedTimer.toFixed(1), rp: +p.reviveProgress.toFixed(2), br: p.beingRevived ? 1 : 0
+              })),
+              en: this.enemies.map(e => ({
+                x: e.x | 0, y: e.y | 0, hp: e.hp | 0, mhp: e.maxHp | 0, sp: e.sprite, f: e.facing, b: e.isBoss ? 1 : 0,
+                st: e.status ? [e.status.type, +e.status.timer.toFixed(1), e.status.maxTimer] : null,
+                vn: e.vulnTimer > 0 ? 1 : 0
+              })),
+              pr: this.projectiles.map(pr => ({ x: pr.x | 0, y: pr.y | 0, el: pr.elem, fp: pr.fromPlayer ? 1 : 0 })),
+              zn: this.zones.map(z => ({ t: z.type, el: z.elem || '', x: z.x | 0, y: z.y | 0, r: z.r | 0, l: +z.life.toFixed(2), ml: z.maxLife || 1, a: z.ang || 0, ln: z.len || 0 })),
+              pil: World.pillars.map(p => ({ a: p.alive ? 1 : 0, hp: p.hp | 0 })),
+              br: World.braziers.map(b => b.lit ? 1 : 0),
+              pud: World.puddles.map(p => p.state),
+              hz: World.hazards.map(h => ({ t: h.type, x: h.x | 0, y: h.y | 0, r: h.r, l: +h.life.toFixed(2), ml: h.maxLife, tr: h.triggered ? 1 : 0 })),
+              ev: evs
+            }
+          });
+        }
+      },
+
+      handleEnemyClampAndSlam(e) {
+        const res = World.clampEntity(e, e.r);
+        if (res.hitWall && e.slamTimer > 0) {
+          e.slamTimer = 0;
+          e.vx *= -0.35; e.vy *= -0.35;
+          this.hitStop = 0.04;
+          this.addTrauma(0.5);
+          AudioEngine.sfx('wall_slam');
+          NetAdapter.queueEvent({ t: 'sfx', n: 'wall_slam' });
+          Particles.burst(e.x, e.y, Palette.gold, 14, 90, 2.5);
+          Particles.burst(e.x, e.y, Biomes[World.biomeIdx].wallTop, 10, 75, 2);
+          Particles.text(e.x, e.y - 16, 'IMPACTO!', Palette.gold, true, true);
+          this.applyDamage(e, 34, null, e.slamSource);
+
+          // Direct heavy damage to the pillar — can shatter it!
+          if (res.hitPillar) {
+            World.damagePillar(res.hitPillar, 55, e.slamSource);
+          }
+        }
+      },
+
+      applySnapshot(d) {
+        if (d.b !== World.biomeIdx) World.buildBiome(d.b, true);
+        this.wave = d.w; this.score = d.sc; this.souls = d.so;
+        if (typeof d.cc === 'number') this.coopCombosCount = d.cc;
+
+        d.pl.forEach((sp, i) => {
+          const p = this.players[i];
+          if (!p) return;
+          p.x += (sp.x - p.x) * 0.45;
+          p.y += (sp.y - p.y) * 0.45;
+          p.hp = sp.hp; p.elem = sp.el; p.facing = sp.f;
+          p.actionTimer = sp.act ? 0.1 : 0;
+          p.downed = Boolean(sp.dn); p.dead = Boolean(sp.dd);
+          p.bleedTimer = sp.bl; p.reviveProgress = sp.rp; p.beingRevived = Boolean(sp.br);
+        });
+
+        this.enemies = d.en.map(e => ({
+          x: e.x, y: e.y, hp: e.hp, maxHp: e.mhp, sprite: e.sp, facing: e.f, isBoss: Boolean(e.b),
+          status: e.st ? { type: e.st[0], timer: e.st[1], maxTimer: e.st[2] } : null,
+          vulnTimer: e.vn ? 1 : 0, hitFlash: 0, animT: this.time
+        }));
+        this.projectiles = d.pr.map(pr => ({ x: pr.x, y: pr.y, elem: pr.el, fromPlayer: Boolean(pr.fp), r: 3.5 }));
+        if (d.zn) this.zones = d.zn.map(z => ({ type: z.t, elem: z.el, x: z.x, y: z.y, r: z.r, life: z.l, maxLife: z.ml, ang: z.a, len: z.ln }));
+        if (d.pil) d.pil.forEach((p, i) => { if (World.pillars[i]) { World.pillars[i].alive = Boolean(p.a); World.pillars[i].hp = p.hp; } });
+        if (d.br) d.br.forEach((lit, i) => { if (World.braziers[i]) World.braziers[i].lit = Boolean(lit); });
+        if (d.pud) d.pud.forEach((st, i) => { if (World.puddles[i]) World.puddles[i].state = st; });
+        if (d.hz) World.hazards = d.hz.map(h => ({ type: h.t, x: h.x, y: h.y, r: h.r, life: h.l, maxLife: h.ml, triggered: Boolean(h.tr) }));
+
+        if (d.ev && d.ev.length) {
+          for (const ev of d.ev) {
+            if (ev.t === 'txt') Particles.text(ev.x, ev.y, ev.m, ev.c, Boolean(ev.b), false);
+            else if (ev.t === 'bolt') Particles.bolt(ev.x1, ev.y1, ev.x2, ev.y2, ev.c, false);
+            else if (ev.t === 'pulse') Particles.pulse(ev.x, ev.y, ev.c, ev.r, false);
+            else if (ev.t === 'sfx') AudioEngine.sfx(ev.n);
+          }
+        }
+      },
+
+      damagePlayer(p, dmg) {
+        if (this.state === 'menu' || p.downed || p.dead) return;
+        p.hp = Math.max(0, p.hp - dmg);
+        p.invuln = 0.65; p.hitFlash = 0.14;
+        this.addTrauma(0.45); AudioEngine.sfx('hit');
+        if (navigator.vibrate) navigator.vibrate(40);
+        Particles.text(p.x, p.y - 12, `-${dmg}`, Palette.crimson);
+
+        if (p.hp <= 0) {
+          if (this.players.length > 1) {
+            p.downed = true;
+            p.bleedTimer = Config.BLEED_TIME;
+            p.reviveProgress = 0;
+            Particles.text(p.x, p.y - 18, 'ABATIDO! REVIVA!', Palette.crimson, true, true);
+          } else {
+            p.dead = true;
+          }
+          this.checkAllFallen();
+        }
+      },
+
+      checkAllFallen() {
+        const allFallen = this.players.every(pl => pl.downed || pl.dead || pl.hp <= 0);
+        if (allFallen) this.triggerGameOver();
+      },
+
+      openRelicChoice(title, onAfter = null) {
+        this.state = 'relic';
+        const pool = [...Relics].sort(() => Math.random() - 0.5).slice(0, 3);
+        UI.showRelicModal(title, pool, relic => {
+          for (const p of this.players) {
+            p.relics[relic.id] = (p.relics[relic.id] || 0) + 1;
+            if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + 18);
+          }
+          AudioEngine.sfx('relic');
+          this.state = 'playing';
+          UI.hideModals();
+          if (onAfter) onAfter();
+        });
+      },
+
+      togglePause() {
+        if (this.state === 'playing') { this.state = 'paused'; UI.showScreen('pauseScreen'); }
+        else if (this.state === 'paused') { this.state = 'playing'; UI.hideModals(); }
+      },
+
+      triggerGameOver() {
+        this.state = 'gameover';
+        AudioEngine.setMode('silent');
+        AudioEngine.sfx('gameover');
+        if (this.wave > Save.data.bestWave) Save.data.bestWave = this.wave;
+        if (this.score > Save.data.bestScore) Save.data.bestScore = this.score;
+        Save.data.totalKills += this.kills;
+        Save.data.totalCoopCombos += this.coopCombosCount;
+        Save.save();
+
+        const rank = this.wave >= 12 ? 'S' : (this.wave >= 7 ? 'A' : (this.wave >= 3 ? 'B' : 'C'));
+        UI.showEndScreen(rank, {
+          wave: this.wave,
+          score: this.score,
+          kills: this.kills,
+          reactions: this.reactionsCount,
+          coopCombos: this.coopCombosCount,
+          souls: this.souls,
+          bestWave: Save.data.bestWave
+        });
+      },
+
+      updateCamera(dt) {
+        const alive = this.players.filter(p => !p.downed && !p.dead);
+        const list = alive.length ? alive : this.players;
+        if (!list.length) return;
+        let tx = 0, ty = 0;
+        for (const p of list) { tx += p.x; ty += p.y; }
+        tx = Math.max(0, Math.min(Config.ARENA_W - Config.W, tx / list.length - Config.W / 2));
+        ty = Math.max(0, Math.min(Config.ARENA_H - Config.H, ty / list.length - Config.H / 2));
+        this.camX += (tx - this.camX) * Math.min(1, 7 * dt);
+        this.camY += (ty - this.camY) * Math.min(1, 7 * dt);
+      }
+    };
+
+    /* =========================================================================
+       10. RENDERER (5-LAYER PIXEL PIPELINE + STATUS ICONS + REVIVE RING + LIGHTING)
+       ========================================================================= */
+    const Renderer = {
+      canvas: null, ctx: null, lightCanvas: null, lightCtx: null,
+
+      init(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.ctx.imageSmoothingEnabled = false;
+        const lc = SpriteForge.createCanvas(Config.W, Config.H);
+        this.lightCanvas = lc.c; this.lightCtx = lc.ctx;
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+      },
+
+      resize() {
+        const scale = Math.min(window.innerWidth / Config.W, window.innerHeight / Config.H);
+        this.canvas.style.width = `${Math.floor(Config.W * scale)}px`;
+        this.canvas.style.height = `${Math.floor(Config.H * scale)}px`;
+      },
+
+      drawLightCutout(x, y, radius, alpha = 1) {
+        const lctx = this.lightCtx;
+        const g = lctx.createRadialGradient(x, y, radius * 0.15, x, y, radius);
+        g.addColorStop(0, `rgba(0,0,0,${alpha})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        lctx.fillStyle = g;
+        lctx.beginPath(); lctx.arc(x, y, radius, 0, Math.PI * 2); lctx.fill();
+      },
+
+      render() {
+        const ctx = this.ctx;
+        const b = Biomes[World.biomeIdx];
+        const shake = Game.trauma * Game.trauma * 7;
+        const sx = Math.round(Game.camX + (Math.random() - 0.5) * 2 * shake);
+        const sy = Math.round(Game.camY + (Math.random() - 0.5) * 2 * shake);
+
+        // Layer 1 & 2: Biome Tileset + Persistent Decals
+        ctx.clearRect(0, 0, Config.W, Config.H);
+        ctx.save();
+        ctx.translate(-sx, -sy);
+        ctx.drawImage(World.bgCanvas, 0, 0);
+        ctx.drawImage(World.decalCanvas, 0, 0);
+
+        // Conductive Puddles
+        for (const pud of World.puddles) {
+          ctx.save();
+          ctx.fillStyle = pud.state === 'frozen' ? Palette.ice : (pud.state === 'shock' ? Palette.voltDark : b.puddleColor);
+          ctx.globalAlpha = pud.state === 'frozen' ? 0.72 : 0.65;
+          ctx.beginPath(); ctx.ellipse(pud.x, pud.y, pud.rx, pud.ry, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = pud.state === 'shock' ? Palette.ice : b.puddleShine;
+          ctx.lineWidth = 1; ctx.stroke();
+          const rx = pud.x + Math.sin(Game.time * 2.5 + pud.id) * 6;
+          ctx.fillStyle = pud.state === 'shock' ? Palette.volt : b.puddleShine;
+          ctx.fillRect(Math.round(rx - 5), Math.round(pud.y - 3), 10, 2);
+          ctx.fillRect(Math.round(rx + 2), Math.round(pud.y + 4), 6, 1);
+          ctx.restore();
+        }
+
+        // Biome Hazards
+        for (const h of World.hazards) {
+          const prog = 1 - Math.max(0, (h.life - h.activeDur) / (h.maxLife - h.activeDur));
+          if (!h.triggered) {
+            ctx.strokeStyle = h.type === 'abyss_bolt' ? Palette.ice : (h.type === 'geyser' ? Palette.fire : Palette.crimson);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = h.type === 'abyss_bolt' ? 'rgba(92,225,230,0.25)' : 'rgba(255,123,41,0.28)';
+            ctx.beginPath(); ctx.arc(h.x, h.y, h.r * Math.min(1, prog), 0, Math.PI * 2); ctx.fill();
+          } else if (h.type === 'spikes') {
+            ctx.fillStyle = Palette.bone;
+            for (let k = -1; k <= 1; k++) ctx.fillRect(Math.round(h.x + k * 7 - 1), Math.round(h.y - 8), 3, 10);
+          } else if (h.type === 'geyser') {
+            ctx.fillStyle = Palette.fire;
+            ctx.beginPath(); ctx.arc(h.x, h.y, h.r * 0.85, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = Palette.gold;
+            ctx.beginPath(); ctx.arc(h.x, h.y, h.r * 0.45, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // Zones (Elemental puddles, Persistent Steam Clouds & Telegraphs)
+        for (const z of Game.zones) {
+          if (z.type === 'puddle') {
+            ctx.fillStyle = Elements[z.elem].color;
+            ctx.globalAlpha = 0.22 + Math.sin(Game.time * 6) * 0.06;
+            ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+          } else if (z.type === 'steam') {
+            const fade = Math.min(1, z.life / 0.8);
+            ctx.save();
+            ctx.globalAlpha = 0.26 * fade;
+            ctx.fillStyle = Palette.bone;
+            ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = Palette.ice;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.stroke();
+            // Swirl pixel wisps
+            ctx.globalAlpha = 0.45 * fade;
+            for (let w = 0; w < 3; w++) {
+              const wa = Game.time * 1.4 + w * 2.1;
+              const wx = z.x + Math.cos(wa) * (z.r * 0.45);
+              const wy = z.y + Math.sin(wa) * (z.r * 0.35);
+              ctx.fillRect(Math.round(wx - 4), Math.round(wy - 2), 8, 4);
+            }
+            ctx.restore();
+          } else if (z.type === 'telegraph') {
+            const prog = 1 - z.life / z.maxLife;
+            ctx.strokeStyle = Palette.crimson; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(217, 56, 72, 0.28)';
+            ctx.beginPath(); ctx.arc(z.x, z.y, z.r * prog, 0, Math.PI * 2); ctx.fill();
+          } else if (z.type === 'lineTelegraph') {
+            ctx.strokeStyle = 'rgba(217, 56, 72, 0.65)'; ctx.lineWidth = 10;
+            ctx.beginPath(); ctx.moveTo(z.x, z.y); ctx.lineTo(z.x + Math.cos(z.ang) * z.len, z.y + Math.sin(z.ang) * z.len); ctx.stroke();
+          }
+        }
+
+        // Revive Circles on Floor (under entities)
+        for (const p of Game.players) {
+          if (!p.downed || p.dead) continue;
+          const pulse = 0.65 + Math.sin(Game.time * 8) * 0.25;
+          ctx.save();
+          ctx.strokeStyle = p.beingRevived ? Palette.gold : Palette.crimson;
+          ctx.globalAlpha = pulse;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.arc(p.x, p.y, Config.REVIVE_RADIUS, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Progress Ring Arc
+          const pct = Math.min(1, p.reviveProgress / Config.REVIVE_TIME);
+          if (pct > 0.01) {
+            ctx.strokeStyle = Palette.gold;
+            ctx.globalAlpha = 0.95;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, Config.REVIVE_RADIUS - 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 209, 102, 0.14)';
+            ctx.beginPath(); ctx.arc(p.x, p.y, Config.REVIVE_RADIUS * pct, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Layer 3: Y-Sorted Pillars, Braziers, Interactables, Pickups, Enemies, Players
+        const drawList = [];
+
+        for (const pil of World.pillars) {
+          if (!pil.alive) continue;
+          drawList.push({
+            y: pil.y + 6,
+            draw: () => {
+              const dmgState = pil.hp > 60 ? 0 : (pil.hp > 30 ? 1 : 2);
+              const f = SpriteForge.cache[b.pillarKey][dmgState];
+              const img = pil.hitFlash > 0 ? f.rw : f.r;
+              ctx.fillStyle = 'rgba(11,12,24,0.5)';
+              ctx.beginPath(); ctx.ellipse(pil.x, pil.y + 9, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.drawImage(img, Math.round(pil.x - img.width / 2), Math.round(pil.y - img.height / 2 - 2));
+            }
+          });
+        }
+
+        const brazF = Math.floor(Game.time * 7) % 2;
+        for (const br of World.braziers) {
+          drawList.push({
+            y: br.y + 4,
+            draw: () => {
+              const f = SpriteForge.cache.brazier[br.lit ? brazF : 2];
+              const img = br.hitFlash > 0 ? f.rw : f.r;
+              ctx.fillStyle = 'rgba(11,12,24,0.45)';
+              ctx.beginPath(); ctx.ellipse(br.x, br.y + 5, 7, 3, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.drawImage(img, Math.round(br.x - img.width / 2), Math.round(br.y - img.height / 2));
+            }
+          });
+        }
+
+        for (const it of Game.interactables) {
+          drawList.push({
+            y: it.y,
+            draw: () => {
+              const spr = SpriteForge.cache[it.type][0].r;
+              ctx.drawImage(spr, Math.round(it.x - spr.width / 2), Math.round(it.y - spr.height / 2));
+            }
+          });
+        }
+
+        for (const pk of Game.pickups) {
+          drawList.push({
+            y: pk.y,
+            draw: () => {
+              const bob = Math.sin(Game.time * 7 + pk.x) * 2;
+              ctx.fillStyle = pk.type === 'soul' ? Palette.gold : Palette.mossLight;
+              ctx.fillRect(Math.round(pk.x - 2), Math.round(pk.y - 2 + bob), 4, 4);
+              ctx.fillStyle = Palette.bone;
+              ctx.fillRect(Math.round(pk.x - 1), Math.round(pk.y - 1 + bob), 2, 2);
+            }
+          });
+        }
+
+        const iconFrame = Math.floor(Game.time * 7) % 2;
+
+        for (const e of Game.enemies) {
+          drawList.push({
+            y: e.y,
+            draw: () => {
+              const frames = SpriteForge.cache[e.sprite];
+              if (!frames) return;
+              const f = frames[Math.floor(e.animT * 6) % frames.length];
+              const img = e.hitFlash > 0 ? (e.facing > 0 ? f.rw : f.lw) : (e.facing > 0 ? f.r : f.l);
+              ctx.fillStyle = 'rgba(11,12,24,0.5)';
+              ctx.beginPath(); ctx.ellipse(e.x, e.y + img.height * 0.42, e.isBoss ? 12 : 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.drawImage(img, Math.round(e.x - img.width / 2), Math.round(e.y - img.height / 2));
+
+              // Enemy micro HP bar
+              const topY = Math.round(e.y - img.height / 2);
+              if (!e.isBoss && e.hp < e.maxHp) {
+                ctx.fillStyle = Palette.abyss; ctx.fillRect(Math.round(e.x - 7), topY - 3, 14, 2);
+                ctx.fillStyle = Palette.crimson; ctx.fillRect(Math.round(e.x - 7), topY - 3, Math.round(14 * (e.hp / e.maxHp)), 2);
+              }
+
+              // Animated Pixel Art Elemental Status Icon + Micro Duration Bar
+              if (e.status && Elements[e.status.type]) {
+                const el = Elements[e.status.type];
+                const ic = SpriteForge.cache[el.iconKey][iconFrame].r;
+                const ix = Math.round(e.x - ic.width / 2);
+                const iy = topY - ic.height - 5;
+                ctx.drawImage(ic, ix, iy);
+
+                // Micro duration bar under status icon
+                const ratio = Math.max(0, Math.min(1, e.status.timer / (e.status.maxTimer || 5)));
+                ctx.fillStyle = Palette.abyss;
+                ctx.fillRect(Math.round(e.x - 5), topY - 5, 10, 2);
+                ctx.fillStyle = el.color;
+                ctx.fillRect(Math.round(e.x - 5), topY - 5, Math.ceil(10 * ratio), 2);
+              }
+
+              // Superconductor Vulnerability Marker (+25% dmg taken)
+              if (e.vulnTimer > 0) {
+                const vc = SpriteForge.cache.icon_vuln[0].r;
+                ctx.drawImage(vc, Math.round(e.x + 6), topY - 9);
+              }
+            }
+          });
+        }
+
+        for (const p of Game.players) {
+          if (p.dead) continue;
+          drawList.push({
+            y: p.y,
+            draw: () => {
+              const frames = SpriteForge.cache[p.id === 1 ? 'p1' : 'p2'];
+              const moving = Math.hypot(p.vx, p.vy) > 5;
+              let frameIdx = 0;
+              if (p.downed) frameIdx = 3;
+              else if (p.actionTimer > 0) frameIdx = 2;
+              else if (moving) frameIdx = Math.floor(p.animT * 9) % 2;
+              const f = frames[frameIdx];
+
+              for (const g of p.ghosts) {
+                ctx.globalAlpha = g.life * 3;
+                ctx.drawImage(g.facing > 0 ? f.r : f.l, Math.round(g.x - f.r.width / 2), Math.round(g.y - f.r.height / 2));
+              }
+              ctx.globalAlpha = 1;
+              ctx.fillStyle = 'rgba(11,12,24,0.55)';
+              ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+              const img = p.hitFlash > 0 ? (p.facing > 0 ? f.rw : f.lw) : (p.facing > 0 ? f.r : f.l);
+              ctx.save();
+              ctx.translate(Math.round(p.x), Math.round(p.y));
+              ctx.scale(2 - p.squash, p.squash);
+              ctx.drawImage(img, Math.round(-img.width / 2), Math.round(-img.height / 2));
+              ctx.restore();
+
+              // Floating Elemental Orb beside each active player for instant combat readability
+              if (!p.downed) {
+                const el = Elements[p.elem];
+                const ox = p.x - p.facing * 9 + Math.cos(Game.time * 4 + p.id) * 1.5;
+                const oy = p.y - 5 + Math.sin(Game.time * 5 + p.id) * 2;
+                ctx.fillStyle = Palette.abyss;
+                ctx.fillRect(Math.round(ox - 2), Math.round(oy - 2), 5, 5);
+                ctx.fillStyle = el.color;
+                ctx.fillRect(Math.round(ox - 1), Math.round(oy - 1), 3, 3);
+                ctx.fillStyle = Palette.bone;
+                ctx.fillRect(Math.round(ox), Math.round(oy), 1, 1);
+              } else {
+                // Downed SOS Heart icon + Bleedout Bar
+                const hIcon = SpriteForge.cache.icon_help[iconFrame].r;
+                const bob = Math.sin(Game.time * 8) * 1.5;
+                ctx.drawImage(hIcon, Math.round(p.x - hIcon.width / 2), Math.round(p.y - 19 + bob));
+
+                const bleedRatio = Math.max(0, p.bleedTimer / p.maxBleed);
+                ctx.fillStyle = Palette.abyss; ctx.fillRect(Math.round(p.x - 9), Math.round(p.y - 10), 18, 3);
+                ctx.fillStyle = p.beingRevived ? Palette.gold : Palette.crimson;
+                ctx.fillRect(Math.round(p.x - 8), Math.round(p.y - 9), Math.round(16 * bleedRatio), 1);
+              }
+
+              if (p.relics.orbit && !p.downed) {
+                for (let ob = 0; ob < 2; ob++) {
+                  const oa = Game.time * 4.5 + ob * Math.PI;
+                  ctx.fillStyle = Palette.fire;
+                  ctx.fillRect(Math.round(p.x + Math.cos(oa) * 22 - 2), Math.round(p.y + Math.sin(oa) * 22 - 2), 4, 4);
+                }
+              }
+
+              if (Game.players.length > 1 && !p.downed) {
+                ctx.fillStyle = p.id === 1 ? Palette.gold : Palette.ice;
+                ctx.font = '5px monospace'; ctx.textAlign = 'center';
+                ctx.fillText(p.isAI ? 'IA' : `P${p.id}`, Math.round(p.x), Math.round(p.y - 11));
+              }
+            }
+          });
+        }
+
+        drawList.sort((a, b2) => a.y - b2.y);
+        for (const item of drawList) item.draw();
+
+        // Wall Torches
+        const torchF = Math.floor(Game.time * 8) % 2;
+        for (const t of World.torches) {
+          const spr = SpriteForge.cache.torch[torchF].r;
+          ctx.drawImage(spr, Math.round(t.x - spr.width / 2), Math.round(t.y - spr.height / 2));
+        }
+
+        // Layer 4: Additive Glow (Projectiles, Jagged Lightning Arcs, Coop Light Pulses, Particles)
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const pr of Game.projectiles) {
+          const col = Elements[pr.elem]?.color || Palette.fire;
+          ctx.fillStyle = pr.fromPlayer ? col : Palette.crimson;
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r + 1.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = Palette.bone;
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.r * 0.6, 0, Math.PI * 2); ctx.fill();
+        }
+        for (const bo of Particles.bolts) {
+          ctx.globalAlpha = Math.max(0, bo.life / bo.maxLife);
+          ctx.strokeStyle = bo.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          bo.pts.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.stroke();
+          ctx.strokeStyle = Palette.bone;
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+        for (const pl of Particles.pulses) {
+          const prog = 1 - pl.life / pl.maxLife;
+          ctx.globalAlpha = (1 - prog) * 0.85;
+          ctx.strokeStyle = pl.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(pl.x, pl.y, Math.max(2, pl.maxR * prog), 0, Math.PI * 2); ctx.stroke();
+        }
+        for (const pt of Particles.list) {
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+        }
+        ctx.restore();
+        ctx.restore();
+
+        // Layer 5: Dynamic 2D Lighting Buffer
+        const lctx = this.lightCtx;
+        lctx.globalCompositeOperation = 'source-over';
+        lctx.clearRect(0, 0, Config.W, Config.H);
+        lctx.fillStyle = b.ambient;
+        lctx.fillRect(0, 0, Config.W, Config.H);
+        lctx.globalCompositeOperation = 'destination-out';
+
+        for (const p of Game.players) if (!p.dead) this.drawLightCutout(p.x - sx, p.y - sy, p.downed ? 56 : 78, 0.95);
+        for (const t of World.torches) this.drawLightCutout(t.x - sx, t.y - sy, 56 + Math.sin(Game.time * 14 + t.x) * 4, 0.85);
+        for (const br of World.braziers) if (br.lit) this.drawLightCutout(br.x - sx, br.y - sy, 52 + Math.sin(Game.time * 12 + br.id) * 3, 0.88);
+        for (const pr of Game.projectiles) this.drawLightCutout(pr.x - sx, pr.y - sy, 22, 0.65);
+        for (const pl of Particles.pulses) this.drawLightCutout(pl.x - sx, pl.y - sy, pl.maxR * 1.15, (pl.life / pl.maxLife) * 0.95);
+
+        ctx.drawImage(this.lightCanvas, 0, 0);
+
+        // Floating Damage, Reaction & COMBO COOP! Texts
+        ctx.save();
+        ctx.translate(-sx, -sy);
+        ctx.textAlign = 'center';
+        for (const t of Particles.texts) {
+          ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+          ctx.font = t.big ? 'bold 8px monospace' : 'bold 7px monospace';
+          ctx.fillStyle = Palette.abyss; ctx.fillText(t.msg, Math.round(t.x) + 1, Math.round(t.y) + 1);
+          ctx.fillStyle = t.color; ctx.fillText(t.msg, Math.round(t.x), Math.round(t.y));
+        }
+        ctx.restore();
+      }
+    };
+
+    /* =========================================================================
+       11. UI CONTROLLER (HUD PIXEL ELEMENT ICONS + LOBBY + STATS)
+       ========================================================================= */
+    const UI = {
+      toastTimer: null,
+      bannerTimer: null,
+      lastElemRendered: { p1: '', p2: '' },
+
+      init() {
+        document.getElementById('bestRecordLabel').textContent = `RECORDE: ONDA ${Save.data.bestWave}`;
+        document.getElementById('volMusic').value = Save.data.volMusic;
+        document.getElementById('volSfx').value = Save.data.volSfx;
+        this.syncAudioButtons();
+
+        document.getElementById('btnSolo').onclick = () => { AudioEngine.sfx('click'); Game.start('solo'); };
+        document.getElementById('btnCoop').onclick = () => { AudioEngine.sfx('click'); Game.start('coop'); };
+        document.getElementById('btnOnline').onclick = () => { AudioEngine.sfx('click'); this.showScreen('lobbyScreen'); };
+
+        document.getElementById('btnAllyToggle').onclick = e => {
+          Game.useAllyAI = !Game.useAllyAI;
+          e.target.classList.toggle('on', Game.useAllyAI);
+          e.target.textContent = `ESPÍRITO ALIADO (IA): ${Game.useAllyAI ? 'ON' : 'OFF'}`;
+          AudioEngine.sfx('click');
+        };
+
+        const toggleMute = () => {
+          AudioEngine.init();
+          Save.data.muted = !Save.data.muted; Save.save();
+          AudioEngine.applyVolumes(); this.syncAudioButtons();
+        };
+        document.getElementById('btnMenuAudio').onclick = toggleMute;
+        document.getElementById('btnMuteHud').onclick = toggleMute;
+        document.getElementById('btnPauseHud').onclick = () => Game.togglePause();
+
+        document.getElementById('volMusic').oninput = e => { Save.data.volMusic = parseFloat(e.target.value); Save.save(); AudioEngine.applyVolumes(); };
+        document.getElementById('volSfx').oninput = e => { Save.data.volSfx = parseFloat(e.target.value); Save.save(); AudioEngine.applyVolumes(); };
+
+        document.getElementById('btnResume').onclick = () => Game.togglePause();
+        document.getElementById('btnRestartPause').onclick = () => Game.start(Game.mode);
+        document.getElementById('btnQuitMenu').onclick = () => this.returnToMenu();
+        document.getElementById('btnRematch').onclick = () => Game.start(Game.mode);
+        document.getElementById('btnEndMenu').onclick = () => this.returnToMenu();
+
+        document.getElementById('btnHostRoom').onclick = () => NetAdapter.startRoom(true);
+        document.getElementById('btnJoinRoom').onclick = () => {
+          const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+          if (code.length < 4) { this.toast('Digite o código de 4 letras.'); return; }
+          NetAdapter.startRoom(false, code);
+        };
+        document.getElementById('btnCopyLink').onclick = () => {
+          const url = `${location.origin}${location.pathname}?room=${NetAdapter.roomCode}`;
+          const ta = document.createElement('textarea');
+          ta.value = url; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); this.toast('Link copiado! Envie para o amigo.'); } catch (e) { this.toast(`Código: ${NetAdapter.roomCode}`); }
+          document.body.removeChild(ta);
+        };
+        document.getElementById('btnStartOnline').onclick = () => { NetAdapter.send({ t: 'start' }); Game.start('online_host'); };
+        document.getElementById('btnBackLobby').onclick = () => {
+          NetAdapter.close();
+          document.getElementById('lobbyRoomPanel').style.display = 'none';
+          document.getElementById('lobbyChoice').style.display = 'grid';
+          this.showScreen('menuScreen');
+        };
+
+        const roomParam = new URLSearchParams(location.search).get('room');
+        if (roomParam && roomParam.length === 4) {
+          this.showScreen('lobbyScreen');
+          document.getElementById('joinCodeInput').value = roomParam.toUpperCase();
+          NetAdapter.startRoom(false, roomParam.toUpperCase());
+        }
+      },
+
+      drawHudElemIcon(canvasId, elemId) {
+        const cvs = document.getElementById(canvasId);
+        if (!cvs) return;
+        const el = Elements[elemId];
+        if (!el || !SpriteForge.cache[el.iconKey]) return;
+        const c = cvs.getContext('2d');
+        c.imageSmoothingEnabled = false;
+        c.clearRect(0, 0, cvs.width, cvs.height);
+        c.drawImage(SpriteForge.cache[el.iconKey][0].r, 0, 0);
+      },
+
+      setBiomePill(name, color) {
+        const el = document.getElementById('biomePill');
+        el.textContent = name;
+        el.style.color = color;
+        el.style.borderColor = color;
+      },
+
+      showBiomeBanner(name, hazard, color) {
+        const b = document.getElementById('biomeBanner');
+        document.getElementById('biomeBannerTitle').textContent = name;
+        document.getElementById('biomeBannerTitle').style.color = color;
+        document.getElementById('biomeBannerHazard').textContent = hazard;
+        b.style.borderColor = color;
+        b.classList.add('show');
+        clearTimeout(this.bannerTimer);
+        this.bannerTimer = setTimeout(() => b.classList.remove('show'), 3200);
+      },
+
+      syncAudioButtons() {
+        const txt = Save.data.muted ? 'OFF' : 'ON';
+        document.getElementById('btnMenuAudio').textContent = `MÚSICA/SFX: ${txt}`;
+        document.getElementById('btnMuteHud').textContent = `SOM: ${txt}`;
+      },
+
+      showScreen(id) { this.hideModals(); document.getElementById(id).classList.add('active'); },
+      hideModals() { document.querySelectorAll('.screen-overlay').forEach(el => el.classList.remove('active')); },
+
+      enterGameplay(mode, hasP2, isAI) {
+        this.hideModals();
+        this.lastElemRendered = { p1: '', p2: '' };
+        document.getElementById('hud').style.display = 'block';
+        document.getElementById('p2Hud').style.display = hasP2 ? 'block' : 'none';
+        document.getElementById('p2Title').textContent = isAI ? 'ESPÍRITO (IA)' : 'P2 GLACIAL';
+      },
+
+      returnToMenu() {
+        NetAdapter.close();
+        document.getElementById('hud').style.display = 'none';
+        document.getElementById('bestRecordLabel').textContent = `RECORDE: ONDA ${Save.data.bestWave}`;
+        this.showScreen('menuScreen');
+        AudioEngine.setMode('menu');
+        Game.startDemoBackground();
+      },
+
+      showLobbyRoom(code, isHost) {
+        document.getElementById('lobbyChoice').style.display = 'none';
+        document.getElementById('lobbyRoomPanel').style.display = 'block';
+        document.getElementById('roomCodeDisplay').textContent = code;
+        document.getElementById('btnStartOnline').style.display = isHost ? 'inline-block' : 'none';
+      },
+
+      setNetStatus(msg) { document.getElementById('netStatusBanner').textContent = msg; },
+
+      updateLobbyPlayers(p2Ready) {
+        document.getElementById('lobbyPlayersList').innerHTML =
+          `P1 (HOST): <span style="color:#ffd166;">PRONTO</span><br/>P2 (CONVIDADO): <span style="color:${p2Ready ? '#5ce1e6' : '#9aa0bd'};">${p2Ready ? 'CONECTADO' : 'AGUARDANDO...'}</span>`;
+        document.getElementById('btnStartOnline').disabled = !p2Ready;
+      },
+
+      showRelicModal(title, relics, onPick) {
+        document.getElementById('relicTitle').textContent = title;
+        const grid = document.getElementById('relicGrid');
+        grid.innerHTML = '';
+        relics.forEach(r => {
+          const card = document.createElement('div');
+          card.className = 'relic-card';
+          card.innerHTML = `<div class="relic-icon" style="color:${r.color};">${r.icon}</div><div class="relic-name">${r.name}</div><div class="relic-desc">${r.desc}</div>`;
+          card.onclick = () => onPick(r);
+          grid.appendChild(card);
+        });
+        this.showScreen('relicScreen');
+      },
+
+      showEndScreen(rank, st) {
+        document.getElementById('hud').style.display = 'none';
+        document.getElementById('endRank').textContent = rank;
+        document.getElementById('endStats').innerHTML = `
+          <div class="stat-item"><span>ONDA</span><strong style="color:#ffd166;">${st.wave}</strong></div>
+          <div class="stat-item"><span>PONTOS</span><strong style="color:#5ce1e6;">${st.score}</strong></div>
+          <div class="stat-item"><span>ABATES</span><strong>${st.kills}</strong></div>
+          <div class="stat-item"><span>REAÇÕES</span><strong style="color:#b56bff;">${st.reactions}</strong></div>
+          <div class="stat-item"><span>COMBOS COOP</span><strong style="color:#ffd166;">${st.coopCombos}</strong></div>
+          <div class="stat-item"><span>RECORDE</span><strong>ONDA ${st.bestWave}</strong></div>
+        `;
+        document.getElementById('endAchievements').textContent =
+          Save.data.achievements.length
+            ? `CONQUISTAS DESBLOQUEADAS: ${Save.data.achievements.length} • ALMAS: ✦ ${st.souls}`
+            : 'DICA: Combine elementos com o aliado para ativar COMBO COOP (+50% dano)!';
+        this.showScreen('endScreen');
+      },
+
+      updateHUD() {
+        if (Game.state !== 'playing') return;
+        const p1 = Game.players[0];
+        if (p1) {
+          const pct = Math.max(0, (p1.hp / p1.maxHp) * 100);
+          document.getElementById('p1HpFill').style.width = `${pct}%`;
+          document.getElementById('p1HpDelay').style.width = `${pct}%`;
+          document.getElementById('p1HpText').textContent = p1.downed ? `ABATIDO ${Math.ceil(p1.bleedTimer)}s` : (p1.dead ? 'TOMBADO' : `${Math.ceil(p1.hp)}/${p1.maxHp}`);
+          document.getElementById('p1Souls').textContent = `✦ ${Game.souls}`;
+          const el = Elements[p1.elem];
+          const b = document.getElementById('p1ElemBadge');
+          document.getElementById('p1ElemText').textContent = el.name;
+          b.style.color = el.color;
+          if (this.lastElemRendered.p1 !== p1.elem) {
+            this.lastElemRendered.p1 = p1.elem;
+            this.drawHudElemIcon('p1ElemIcon', p1.elem);
+          }
+        }
+        const p2 = Game.players[1];
+        if (p2) {
+          const pct = Math.max(0, (p2.hp / p2.maxHp) * 100);
+          document.getElementById('p2HpFill').style.width = `${pct}%`;
+          document.getElementById('p2HpDelay').style.width = `${pct}%`;
+          document.getElementById('p2HpText').textContent = p2.downed ? `ABATIDO ${Math.ceil(p2.bleedTimer)}s` : (p2.dead ? 'TOMBADO' : `${Math.ceil(p2.hp)}/${p2.maxHp}`);
+          const stEl = document.getElementById('p2State');
+          stEl.textContent = p2.dead ? 'MORTO' : (p2.downed ? (p2.beingRevived ? 'REVIVENDO' : 'SOCORRO!') : 'ATIVO');
+          stEl.style.color = p2.downed ? '#ffd166' : (p2.dead ? '#d93848' : '#5ce1e6');
+          const el = Elements[p2.elem];
+          const b = document.getElementById('p2ElemBadge');
+          document.getElementById('p2ElemText').textContent = el.name;
+          b.style.color = el.color;
+          if (this.lastElemRendered.p2 !== p2.elem) {
+            this.lastElemRendered.p2 = p2.elem;
+            this.drawHudElemIcon('p2ElemIcon', p2.elem);
+          }
+        }
+        document.getElementById('wavePill').textContent = `ONDA ${Game.wave} • INIMIGOS: ${Game.enemies.length + Game.enemiesToSpawn}`;
+
+        const boss = Game.enemies.find(e => e.isBoss);
+        const bw = document.getElementById('bossBarWrap');
+        if (boss) {
+          bw.style.display = 'block';
+          document.getElementById('bossName').textContent = Biomes[World.biomeIdx].bossName;
+          const bp = Math.max(0, (boss.hp / boss.maxHp) * 100);
+          document.getElementById('bossHpFill').style.width = `${bp}%`;
+          document.getElementById('bossHpDelay').style.width = `${bp}%`;
+        } else {
+          bw.style.display = 'none';
+        }
+      },
+
+      toast(msg) {
+        const el = document.getElementById('toastBox');
+        el.textContent = msg; el.classList.add('show');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+    };
+
+    /* =========================================================================
+       12. BOOT & FIXED TIMESTEP MAIN LOOP
+       ========================================================================= */
+    window.onload = () => {
+      const canvas = document.getElementById('gameCanvas');
+      SpriteForge.init();
+      World.init();
+      Input.init(canvas);
+      Renderer.init(canvas);
+      UI.init();
+      Game.startDemoBackground();
+
+      let last = performance.now();
+      let acc = 0;
+
+      function loop(now) {
+        const dt = Math.min((now - last) / 1000, Config.MAX_DT);
+        last = now;
+
+        if (Game.state === 'playing' || Game.state === 'menu') {
+          acc += dt;
+          while (acc >= Config.FIXED_DT) {
+            Game.stepFixed(Config.FIXED_DT);
+            Input.endFrame();
+            acc -= Config.FIXED_DT;
+          }
+          UI.updateHUD();
+        }
+        Renderer.render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    };
+  })();
+  </script>
+</body>
+</html>
